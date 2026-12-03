@@ -47,6 +47,7 @@ header button{border:1px solid var(--bd);background:none;border-radius:8px;paddi
 .meta{color:var(--mu);font-size:13px}
 .del{color:var(--dg)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:2000;font-size:13px;max-width:90%}
+a.btn{display:block;text-align:center;text-decoration:none;flex:1}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 </head><body>
 <div class="app">
@@ -192,8 +193,11 @@ function form(){
 function info(p){
  const c=cat(p.cat);adding=false;$("add").classList.add("hide");
  sh.innerHTML=`<h3><span class="ic">${c[2]}</span> <span id="t"></span></h3><div class="meta">${c[1]}</div><p id="d"></p><div class="meta" id="b"></div>
+ <div class="row"><a class="btn sec" id="gm" target="_blank" rel="noopener">🗺️ Google Maps</a><a class="btn sec" id="wz" target="_blank" rel="noopener">🚗 Waze</a></div>
  <div class="row"><button class="btn sec" id="cx">Cerrar</button>${p.by===me.id?'<button class="btn sec del" id="rm">Eliminar</button>':'<button class="btn sec" id="rp">Reportar</button>'}</div>`;
  $("t").textContent=p.name;$("d").textContent=p.desc||"";$("b").textContent="Agregado por "+p.byName;
+ $("gm").href=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
+ $("wz").href=`https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
  $("cx").onclick=close;
  if($("rm"))$("rm").onclick=async()=>{const {error}=await sb.from("places").delete().eq("id",p.id);
   if(error)return toast("No se pudo eliminar.");places=places.filter(x=>x.id!==p.id);toast("Ubicación eliminada");close()};
