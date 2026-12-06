@@ -1,1410 +1,406 @@
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <title>Mapa Comunitario</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
-    />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css"
-    />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-    <style>
-      :root {
-        --bg: #f4f6f8;
-        --sf: #fff;
-        --tx: #14202b;
-        --mu: #667685;
-        --ac: #0b7a75;
-        --ac2: #fff;
-        --bd: #dbe2e8;
-        --grid: #e3e9ee;
-        --dg: #c0392b;
-        box-sizing: border-box;
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) {
-          --bg: #10171d;
-          --sf: #1a242c;
-          --tx: #e8eef2;
-          --mu: #93a3b0;
-          --ac: #35c2b9;
-          --ac2: #07211f;
-          --bd: #2c3a44;
-          --grid: #1d2a33;
-          --dg: #ff7a6b;
-        }
-      }
-      :root[data-theme="dark"] {
-        --bg: #10171d;
-        --sf: #1a242c;
-        --tx: #e8eef2;
-        --mu: #93a3b0;
-        --ac: #35c2b9;
-        --ac2: #07211f;
-        --bd: #2c3a44;
-        --grid: #1d2a33;
-        --dg: #ff7a6b;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        height: 100%;
-        margin: 0;
-      }
-      body {
-        background: var(--bg);
-        color: var(--tx);
-        font:
-          15px/1.4 system-ui,
-          -apple-system,
-          "Segoe UI",
-          sans-serif;
-      }
-      button,
-      input,
-      textarea {
-        font: inherit;
-        color: inherit;
-      }
-      .app {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        max-width: 520px;
-        margin: 0 auto;
-      }
-      .hide {
-        display: none !important;
-      }
-      .auth {
-        margin: auto 0;
-        padding: 24px;
-      }
-      .auth h1 {
-        font-size: 26px;
-        margin: 0 0 4px;
-      }
-      .auth p {
-        color: var(--mu);
-        margin: 0 0 18px;
-      }
-      .tabs {
-        display: flex;
-        background: var(--sf);
-        border: 1px solid var(--bd);
-        border-radius: 12px;
-        padding: 4px;
-        margin-bottom: 14px;
-      }
-      .tabs button {
-        flex: 1;
-        border: 0;
-        background: none;
-        padding: 9px;
-        border-radius: 9px;
-        cursor: pointer;
-        color: var(--mu);
-      }
-      .tabs button.on {
-        background: var(--ac);
-        color: var(--ac2);
-        font-weight: 600;
-      }
-      label {
-        display: block;
-        font-size: 13px;
-        color: var(--mu);
-        margin: 10px 0 4px;
-      }
-      input,
-      textarea {
-        width: 100%;
-        padding: 11px 12px;
-        border: 1px solid var(--bd);
-        border-radius: 10px;
-        background: var(--sf);
-      }
-      .btn {
-        width: 100%;
-        margin-top: 16px;
-        padding: 12px;
-        border: 0;
-        border-radius: 10px;
-        background: var(--ac);
-        color: var(--ac2);
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .btn.sec {
-        background: var(--sf);
-        color: var(--tx);
-        border: 1px solid var(--bd);
-        margin-top: 8px;
-      }
-      .err {
-        color: var(--dg);
-        font-size: 13px;
-        min-height: 18px;
-        margin-top: 8px;
-      }
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 14px;
-        background: var(--sf);
-        border-bottom: 1px solid var(--bd);
-      }
-      header b {
-        font-size: 16px;
-      }
-      header small {
-        color: var(--mu);
-        display: block;
-      }
-      header button {
-        border: 1px solid var(--bd);
-        background: none;
-        border-radius: 8px;
-        padding: 6px 9px;
-        font-size: 13px;
-        cursor: pointer;
-      }
-      #map {
-        position: relative;
-        flex: 1;
-        min-height: 0;
-        z-index: 0;
-      }
-      .pin {
-        font-size: 22px;
-        background: var(--sf);
-        border: 2px solid var(--ac);
-        border-radius: 50% 50% 50% 4px;
-        width: 38px;
-        height: 38px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 2px 6px #0004;
-      }
-      .pin.adult {
-        border-color: #a855f7;
-      }
-      .pin.tmp {
-        border-style: dashed;
-        border-color: var(--dg);
-      }
-      .zoom {
-        position: absolute;
-        right: 10px;
-        top: 10px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .zoom button {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-        border: 1px solid var(--bd);
-        background: var(--sf);
-        font-size: 18px;
-        cursor: pointer;
-      }
-      .zoom,
-      .fab,
-      .hint {
-        z-index: 1000;
-      }
-      .fab {
-        position: absolute;
-        left: 50%;
-        bottom: 14px;
-        transform: translateX(-50%);
-        padding: 13px 20px;
-        border-radius: 30px;
-        border: 0;
-        background: var(--ac);
-        color: var(--ac2);
-        font-weight: 700;
-        box-shadow: 0 4px 12px #0005;
-        cursor: pointer;
-      }
-      .hint {
-        position: absolute;
-        left: 10px;
-        bottom: 70px;
-        font-size: 12px;
-        color: var(--mu);
-        background: var(--sf);
-        padding: 4px 8px;
-        border-radius: 8px;
-        border: 1px solid var(--bd);
-      }
-      .sheet {
-        background: var(--sf);
-        border-top: 1px solid var(--bd);
-        padding: 14px;
-        max-height: 62%;
-        overflow: auto;
-      }
-      .sheet h3 {
-        margin: 0 0 6px;
-      }
-      .dd {
-        position: relative;
-      }
-      .dd > button {
-        width: 100%;
-        text-align: left;
-        padding: 11px 12px;
-        border: 1px solid var(--bd);
-        border-radius: 10px;
-        background: var(--sf);
-        cursor: pointer;
-        display: flex;
-        justify-content: space-between;
-      }
-      .dd ul {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 100%;
-        z-index: 5;
-        margin: 4px 0 0;
-        padding: 4px;
-        list-style: none;
-        background: var(--sf);
-        border: 1px solid var(--bd);
-        border-radius: 10px;
-        max-height: 240px;
-        overflow: auto;
-        box-shadow: 0 6px 16px #0005;
-      }
-      .dd li {
-        padding: 10px;
-        border-radius: 8px;
-        cursor: pointer;
-        display: flex;
-        gap: 10px;
-        align-items: center;
-      }
-      .dd li:hover {
-        background: var(--bg);
-      }
-      .ic {
-        font-size: 20px;
-        width: 26px;
-        text-align: center;
-      }
-      .row {
-        display: flex;
-        gap: 8px;
-      }
-      .row .btn {
-        margin-top: 12px;
-      }
-      .meta {
-        color: var(--mu);
-        font-size: 13px;
-      }
-      .del {
-        color: var(--dg);
-      }
-      #toast {
-        position: fixed;
-        left: 50%;
-        bottom: 90px;
-        transform: translateX(-50%);
-        background: var(--tx);
-        color: var(--bg);
-        padding: 8px 14px;
-        border-radius: 20px;
-        z-index: 2000;
-        font-size: 13px;
-        max-width: 90%;
-      }
-      a {
-        color: var(--ac);
-      }
-      a.btn {
-        display: block;
-        text-align: center;
-        text-decoration: none;
-        flex: 1;
-      }
-      #flt {
-        position: absolute;
-        left: 8px;
-        right: 56px;
-        top: 10px;
-        z-index: 1000;
-        display: flex;
-        gap: 6px;
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
-      #flt::-webkit-scrollbar {
-        display: none;
-      }
-      .chip {
-        flex: none;
-        border: 1px solid var(--bd);
-        background: var(--sf);
-        border-radius: 20px;
-        padding: 6px 11px;
-        font-size: 13px;
-        cursor: pointer;
-        white-space: nowrap;
-        box-shadow: 0 1px 4px #0003;
-      }
-      .chip.on {
-        background: var(--ac);
-        color: var(--ac2);
-        border-color: var(--ac);
-        font-weight: 600;
-      }
-      #q {
-        flex: none;
-        width: 140px;
-        padding: 6px 11px;
-        border-radius: 20px;
-        font-size: 13px;
-        box-shadow: 0 1px 4px #0003;
-      }
-      #sr {
-        position: absolute;
-        left: 8px;
-        right: 56px;
-        top: 50px;
-        z-index: 1000;
-        background: var(--sf);
-        border: 1px solid var(--bd);
-        border-radius: 12px;
-        max-height: 220px;
-        overflow: auto;
-        box-shadow: 0 6px 16px #0005;
-      }
-      #sr button {
-        display: block;
-        width: 100%;
-        text-align: left;
-        padding: 10px 12px;
-        border: 0;
-        border-bottom: 1px solid var(--bd);
-        background: none;
-        cursor: pointer;
-      }
-      .rc {
-        border: 1px solid var(--bd);
-        border-radius: 10px;
-        padding: 10px;
-        margin: 8px 0;
-      }
-      .rc ul {
-        margin: 6px 0;
-        padding-left: 18px;
-        font-size: 13px;
-        color: var(--mu);
-      }
-      body {
-        transition:
-          background 0.3s,
-          color 0.3s;
-      }
-      html:root[data-mode="night"] {
-        --bg: #0d0716;
-        --sf: #170d24;
-        --tx: #f5e9ff;
-        --mu: #b197c9;
-        --ac: #e879f9;
-        --ac2: #1d0626;
-        --bd: #3b2056;
-        --grid: #1d1030;
-        --dg: #ff7b92;
-        color-scheme: dark;
-      }
-      html:root[data-mode="night"] header {
-        background: linear-gradient(90deg, #170d24, #2b1042);
-        border-bottom: 1px solid #7c3aed66;
-      }
-      html:root[data-mode="night"] #ttl {
-        color: #f0abfc;
-        text-shadow: 0 0 12px #c026d399;
-      }
-      html:root[data-mode="night"] .fab,
-      html:root[data-mode="night"] .btn:not(.sec),
-      html:root[data-mode="night"] .chip.on {
-        background: linear-gradient(135deg, #d946ef, #8b5cf6);
-        color: #fff;
-        border-color: transparent;
-      }
-      html:root[data-mode="night"] .fab {
-        box-shadow: 0 0 22px #c026d388;
-      }
-      html:root[data-mode="night"] .pin {
-        border-color: #e879f9;
-        box-shadow: 0 0 12px #e879f9aa;
-      }
-      html:root[data-mode="night"] .sheet {
-        border-top: 1px solid #7c3aed66;
-      }
-      html:root[data-mode="night"] .marker-cluster-small,
-      html:root[data-mode="night"] .marker-cluster-medium,
-      html:root[data-mode="night"] .marker-cluster-large {
-        background-color: rgba(217, 70, 239, 0.35);
-      }
-      html:root[data-mode="night"] .marker-cluster div {
-        background-color: rgba(162, 28, 175, 0.9);
-        color: #fff;
-      }
-      html:root[data-mode="night"] .leaflet-control-attribution {
-        background: rgba(23, 13, 36, 0.85);
-        color: #b197c9;
-      }
-      html:root[data-mode="night"] .leaflet-control-attribution a {
-        color: #e879f9;
-      }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
-  </head>
-  <body>
-    <div class="app">
-      <section id="auth" class="auth">
-        <h1>📍 Mapa Comunitario</h1>
-        <p>Puntos estratégicos y de interés, creados por la comunidad.</p>
-        <div class="tabs">
-          <button id="tL" class="on">Ingresar</button
-          ><button id="tR">Registrarse</button>
-        </div>
-        <div id="fN" class="hide">
-          <label>Nombre de usuario</label
-          ><input id="name" autocomplete="username" maxlength="30" />
-        </div>
-        <label>Correo</label
-        ><input id="email" type="email" autocomplete="email" />
-        <label>Contraseña</label
-        ><input id="pass" type="password" autocomplete="current-password" />
-        <div class="err" id="aerr"></div>
-        <p class="meta" id="fgw" style="margin: 6px 0 0">
-          <a href="#" id="fg">¿Olvidaste tu contraseña?</a>
-        </p>
-        <button class="btn" id="go">Ingresar</button>
-        <p class="meta" style="text-align: center; margin-top: 14px">
-          Al continuar aceptas la
-          <a
-            href="https://smr1604.github.io/CommunityMap/privacidad.html"
-            target="_blank"
-            rel="noopener"
-            >política de privacidad</a
-          >.
-        </p>
-      </section>
-      <section id="rec" class="auth hide">
-        <h1>🔑 Nueva contraseña</h1>
-        <p>Elige una contraseña nueva para tu cuenta.</p>
-        <label>Nueva contraseña</label
-        ><input id="np" type="password" autocomplete="new-password" />
-        <label>Repite la contraseña</label
-        ><input id="np2" type="password" autocomplete="new-password" />
-        <div class="err" id="rerr"></div>
-        <button class="btn" id="rcb">Guardar contraseña</button>
-      </section>
-      <section
-        id="main"
-        class="hide"
-        style="display: flex; flex-direction: column; flex: 1; min-height: 0"
-      >
-        <header>
-          <div><b id="ttl">Mapa Comunitario</b><small id="who"></small></div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap">
-            <button id="rep" class="hide">Reportes</button
-            ><button id="nt">🔞 +18</button><button id="acc">Cuenta</button
-            ><button id="out">Salir</button>
-          </div>
-        </header>
-        <div id="map">
-          <div id="flt">
-            <input
-              id="q"
-              placeholder="🔍 Buscar lugar"
-              autocomplete="off"
-              maxlength="40"
-            /><span id="chips" style="display: flex; gap: 6px"></span>
-          </div>
-          <div id="sr" class="hide"></div>
-          <div class="zoom">
-            <button id="zi">+</button><button id="zo">−</button
-            ><button id="loc" title="Mi ubicación">◎</button>
-          </div>
-          <div class="hint" id="hint">Mueve y haz zoom con los dedos</div>
-          <button class="fab" id="add">＋ Agregar ubicación</button>
-        </div>
-        <div id="sheet" class="sheet hide"></div>
-      </section>
-    </div>
-    <div id="toast" class="hide"></div>
-    <script>
-      const CATS = [
-        ["vulcanizacion", "Vulcanización", "🛞"],
-        ["electro", "Taller", "🔌"],
-        ["futbol", "Cancha de fútbol", "⚽"],
-        ["tenis", "Cancha de tenis", "🎾"],
-        ["padel", "Cancha de pádel", "🏸"],
-        ["gimnasio", "Gimnasio", "🏋️"],
-        ["botilleria", "Botillería", "🍷"],
-        ["kiosco", "Kiosco-minimarket", "🏪"],
-        ["restaurante", "Restaurante / comida", "🍽️"],
-        ["otro", "Otro", "📍"],
-      ];
-      const CATS_A = [
-        ["bar", "Bar / pub", "🍺"],
-        ["disco", "Discoteca / club", "💃"],
-        ["karaoke", "Karaoke", "🎤"],
-        ["cerveceria", "Cervecería", "🍻"],
-        ["noche_otro", "Otro local nocturno", "😈"],
-      ];
-      const ADULT = new Set(CATS_A.map((c) => c[0])),
-        needDesc = (id) => id === "otro" || id === "noche_otro";
-      const defSel = () => ({ id: night ? "bar" : "vulcanizacion" });
-      const cat = (id) =>
-        CATS.concat(CATS_A).find((c) => c[0] === id) || CATS[CATS.length - 1];
-      const $ = (id) => document.getElementById(id);
-      const SB_URL = "https://eawdegrtuwvholhfcqlj.supabase.co",
-        SB_KEY = "sb_publishable_3UjRX7-gTpKUlTEf2b0tVw_SM1nUr6Q";
-      const STADIA_KEY = "";
-      const tileUrl = (st) =>
-        "https://tiles.stadiamaps.com/tiles/" +
-        st +
-        "/{z}/{x}/{y}{r}.png" +
-        (STADIA_KEY ? "?api_key=" + STADIA_KEY : "");
-      let sb = null;
-      try {
-        sb = supabase.createClient(SB_URL, SB_KEY);
-      } catch (e) {}
-      let mode = "L",
-        me = null,
-        gps = null,
-        pending = null,
-        adding = false,
-        sel = { id: "vulcanizacion" },
-        places = [],
-        map,
-        layer,
-        cl,
-        editing = null,
-        adultOK = false,
-        ageOK = false,
-        night = false,
-        tiles,
-        busy = false,
-        tt,
-        lt,
-        center = { lat: -33.4489, lng: -70.6693 };
-      const filt = new Set();
-      const WEB_URL = "https://smr1604.github.io/CommunityMap/";
-      let recovering = location.hash.includes("type=recovery"),
-        isAdmin = false;
-      const toast = (m) => {
-        const t = $("toast");
-        t.textContent = m;
-        t.classList.remove("hide");
-        clearTimeout(tt);
-        tt = setTimeout(() => t.classList.add("hide"), 3500);
-      };
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa Comunitario</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<style>
+:root{--bg:#f4f6f8;--sf:#fff;--tx:#14202b;--mu:#667685;--ac:#0b7a75;--ac2:#fff;--bd:#dbe2e8;--grid:#e3e9ee;--dg:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--sf:#1a242c;--tx:#e8eef2;--mu:#93a3b0;--ac:#35c2b9;--ac2:#07211f;--bd:#2c3a44;--grid:#1d2a33;--dg:#ff7a6b}}
+:root[data-theme="dark"]{--bg:#10171d;--sf:#1a242c;--tx:#e8eef2;--mu:#93a3b0;--ac:#35c2b9;--ac2:#07211f;--bd:#2c3a44;--grid:#1d2a33;--dg:#ff7a6b}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.app{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+.hide{display:none!important}
+.auth{margin:auto 0;padding:24px}
+.auth h1{font-size:26px;margin:0 0 4px}.auth p{color:var(--mu);margin:0 0 18px}
+.tabs{display:flex;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;cursor:pointer;color:var(--mu)}
+.tabs button.on{background:var(--ac);color:var(--ac2);font-weight:600}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}
+.btn{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--ac);color:var(--ac2);font-weight:600;cursor:pointer}
+.btn.sec{background:var(--sf);color:var(--tx);border:1px solid var(--bd);margin-top:8px}
+.err{color:var(--dg);font-size:13px;min-height:18px;margin-top:8px}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--sf);border-bottom:1px solid var(--bd)}
+header b{font-size:16px}header small{color:var(--mu);display:block}
+header button{border:1px solid var(--bd);background:none;border-radius:8px;padding:6px 9px;font-size:13px;cursor:pointer}
+#map{position:relative;flex:1;min-height:0;z-index:0}
+.pin{font-size:22px;background:var(--sf);border:2px solid var(--ac);border-radius:50% 50% 50% 4px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0004}
+.pin.adult{border-color:#a855f7}
+.pin.tmp{border-style:dashed;border-color:var(--dg)}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:38px;height:38px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);font-size:18px;cursor:pointer}
+.zoom,.fab,.hint{z-index:1000}
+.fab{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:13px 20px;border-radius:30px;border:0;background:var(--ac);color:var(--ac2);font-weight:700;box-shadow:0 4px 12px #0005;cursor:pointer}
+.hint{position:absolute;left:10px;bottom:70px;font-size:12px;color:var(--mu);background:var(--sf);padding:4px 8px;border-radius:8px;border:1px solid var(--bd)}
+.sheet{background:var(--sf);border-top:1px solid var(--bd);padding:14px;max-height:62%;overflow:auto}
+.sheet h3{margin:0 0 6px}
+.dd{position:relative}
+.dd>button{width:100%;text-align:left;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf);cursor:pointer;display:flex;justify-content:space-between}
+.dd ul{position:absolute;left:0;right:0;top:100%;z-index:5;margin:4px 0 0;padding:4px;list-style:none;background:var(--sf);border:1px solid var(--bd);border-radius:10px;max-height:240px;overflow:auto;box-shadow:0 6px 16px #0005}
+.dd li{padding:10px;border-radius:8px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.dd li:hover{background:var(--bg)}
+.ic{font-size:20px;width:26px;text-align:center}
+.row{display:flex;gap:8px}.row .btn{margin-top:12px}
+.meta{color:var(--mu);font-size:13px}
+.del{color:var(--dg)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:2000;font-size:13px;max-width:90%}
+a{color:var(--ac)}
+a.btn{display:block;text-align:center;text-decoration:none;flex:1}
+#flt{position:absolute;left:8px;right:56px;top:10px;z-index:1000;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#flt::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--bd);background:var(--sf);border-radius:20px;padding:6px 11px;font-size:13px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px #0003}
+.chip.on{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+#q{flex:none;width:140px;padding:6px 11px;border-radius:20px;font-size:13px;box-shadow:0 1px 4px #0003}
+#sr{position:absolute;left:8px;right:56px;top:50px;z-index:1000;background:var(--sf);border:1px solid var(--bd);border-radius:12px;max-height:220px;overflow:auto;box-shadow:0 6px 16px #0005}
+#sr button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--bd);background:none;cursor:pointer}
+.rc{border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}.rc ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--mu)}
+body{transition:background .3s,color .3s}
+html:root[data-mode="night"]{--bg:#0d0716;--sf:#170d24;--tx:#f5e9ff;--mu:#b197c9;--ac:#e879f9;--ac2:#1d0626;--bd:#3b2056;--grid:#1d1030;--dg:#ff7b92;color-scheme:dark}
+html:root[data-mode="night"] header{background:linear-gradient(90deg,#170d24,#2b1042);border-bottom:1px solid #7c3aed66}
+html:root[data-mode="night"] #ttl{color:#f0abfc;text-shadow:0 0 12px #c026d399}
+html:root[data-mode="night"] .fab,html:root[data-mode="night"] .btn:not(.sec),html:root[data-mode="night"] .chip.on{background:linear-gradient(135deg,#d946ef,#8b5cf6);color:#fff;border-color:transparent}
+html:root[data-mode="night"] .fab{box-shadow:0 0 22px #c026d388}
+html:root[data-mode="night"] .pin{border-color:#e879f9;box-shadow:0 0 12px #e879f9aa}
+html:root[data-mode="night"] .sheet{border-top:1px solid #7c3aed66}
+html:root[data-mode="night"] .marker-cluster-small,html:root[data-mode="night"] .marker-cluster-medium,html:root[data-mode="night"] .marker-cluster-large{background-color:rgba(217,70,239,.35)}
+html:root[data-mode="night"] .marker-cluster div{background-color:rgba(162,28,175,.9);color:#fff}
+html:root[data-mode="night"] .leaflet-control-attribution{background:rgba(23,13,36,.85);color:#b197c9}
+html:root[data-mode="night"] .leaflet-control-attribution a{color:#e879f9}
 
-      /* Auth (Supabase) */
-      function tab(m) {
-        mode = m;
-        $("tL").classList.toggle("on", m === "L");
-        $("tR").classList.toggle("on", m === "R");
-        $("fN").classList.toggle("hide", m === "L");
-        $("go").textContent = m === "L" ? "Ingresar" : "Crear cuenta";
-        $("aerr").textContent = "";
-        $("fgw").classList.toggle("hide", m === "R");
-      }
-      $("tL").onclick = () => tab("L");
-      $("tR").onclick = () => tab("R");
-      function msg(e) {
-        const m = (e && e.message) || "";
-        if (/already|registered/i.test(m))
-          return "Ese correo ya está registrado.";
-        if (/invalid login/i.test(m)) return "Correo o contraseña incorrectos.";
-        if (/not confirmed/i.test(m))
-          return "Debes confirmar tu correo antes de ingresar.";
-        if (/rate limit|too many/i.test(m))
-          return "Demasiados intentos. Espera un momento.";
-        return m || "Ocurrió un error. Intenta de nuevo.";
-      }
-      $("go").onclick = async () => {
-        if (!sb)
-          return ($("aerr").textContent =
-            "No se pudo conectar con el servidor.");
-        if (busy) return;
-        const e = $("email").value.trim().toLowerCase(),
-          p = $("pass").value,
-          n = $("name").value.trim();
-        if (!/^\S+@\S+\.\S+$/.test(e))
-          return ($("aerr").textContent = "Correo no válido.");
-        if (p.length < 6)
-          return ($("aerr").textContent =
-            "La contraseña debe tener al menos 6 caracteres.");
-        if (mode === "R" && n.length < 2)
-          return ($("aerr").textContent =
-            "Ingresa un nombre de usuario (mínimo 2 letras).");
-        busy = true;
-        $("go").textContent = "Un momento…";
-        $("aerr").textContent = "";
-        try {
-          if (mode === "R") {
-            const { data, error } = await sb.auth.signUp({
-              email: e,
-              password: p,
-              options: { data: { username: n } },
-            });
-            if (error) throw error;
-            if (
-              data.user &&
-              data.user.identities &&
-              data.user.identities.length === 0
-            )
-              throw { message: "already registered" };
-            if (!data.session) {
-              tab("L");
-              $("aerr").textContent =
-                "Cuenta creada. Revisa tu correo para confirmarla y luego ingresa.";
-              return;
-            }
-            enter(data.user);
-          } else {
-            const { data, error } = await sb.auth.signInWithPassword({
-              email: e,
-              password: p,
-            });
-            if (error) throw error;
-            enter(data.user);
-          }
-        } catch (err) {
-          $("aerr").textContent = msg(err);
-        } finally {
-          busy = false;
-          $("go").textContent = mode === "L" ? "Ingresar" : "Crear cuenta";
-        }
-      };
-      $("fg").onclick = async (e) => {
-        e.preventDefault();
-        if (!sb || busy) return;
-        const em = $("email").value.trim().toLowerCase();
-        if (!/^\S+@\S+\.\S+$/.test(em))
-          return ($("aerr").textContent =
-            "Escribe tu correo arriba y vuelve a presionar el enlace.");
-        const { error } = await sb.auth.resetPasswordForEmail(em, {
-          redirectTo: WEB_URL,
-        });
-        $("aerr").textContent = error
-          ? msg(error)
-          : "Si el correo está registrado, te enviamos un enlace para crear una nueva contraseña.";
-      };
-      function showRec() {
-        recovering = true;
-        $("auth").classList.add("hide");
-        $("main").classList.add("hide");
-        $("rec").classList.remove("hide");
-      }
-      $("rcb").onclick = async () => {
-        const a = $("np").value,
-          b = $("np2").value;
-        if (a.length < 6)
-          return ($("rerr").textContent =
-            "La contraseña debe tener al menos 6 caracteres.");
-        if (a !== b)
-          return ($("rerr").textContent = "Las contraseñas no coinciden.");
-        $("rcb").disabled = true;
-        const { data, error } = await sb.auth.updateUser({ password: a });
-        $("rcb").disabled = false;
-        if (error) return ($("rerr").textContent = msg(error));
-        try {
-          history.replaceState(null, "", location.pathname);
-        } catch (e) {}
-        recovering = false;
-        $("rec").classList.add("hide");
-        enter(data.user);
-        toast("Contraseña actualizada");
-      };
-      $("out").onclick = async () => {
-        try {
-          await sb.auth.signOut();
-        } catch (e) {}
-        isAdmin = false;
-        adultOK = false;
-        ageOK = false;
-        night = false;
-        applyMode();
-        filt.clear();
-        buildFlt();
-        $("rep").classList.add("hide");
-        me = null;
-        places = [];
-        pending = null;
-        if (layer) layer.clearLayers();
-        if (cl) cl.clearLayers();
-        $("auth").classList.remove("hide");
-        $("main").classList.add("hide");
-        $("sheet").classList.add("hide");
-        $("add").classList.remove("hide");
-      };
-      function enter(u) {
-        const md = u.user_metadata || {};
-        me = {
-          id: u.id,
-          name: md.username || (u.email || "usuario").split("@")[0],
-        };
-        $("auth").classList.add("hide");
-        $("main").classList.remove("hide");
-        $("who").textContent = "Sesión: " + me.name;
-        checkAdmin();
-        loadAdult();
-        setTimeout(() => {
-          initMap();
-          loadPlaces();
-          if (navigator.geolocation)
-            navigator.geolocation.getCurrentPosition(
-              (p) => {
-                gps = { lat: p.coords.latitude, lng: p.coords.longitude };
-                if (map) map.setView([gps.lat, gps.lng], 16);
-                render();
-              },
-              () => {},
-              { timeout: 8000 },
-            );
-        }, 0);
-      }
+#ld{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .4s}
+#ld.off{opacity:0;pointer-events:none}
+#ld svg{width:min(52vw,260px);height:auto;overflow:visible}
+#ld .n{animation:ldN 3.6s ease-in-out infinite}
+#ld .s{animation:ldS 3.6s ease-in-out infinite}
+#ld b{font:700 20px system-ui,sans-serif;animation:ldT 3.6s ease-in-out infinite}
+@keyframes ldN{0%,100%{fill:#3e5082}50%{fill:#7a3fb5}}
+@keyframes ldS{0%,100%{fill:#7ed6f7}50%{fill:#c9a6f0}}
+@keyframes ldT{0%,100%{color:#3e5082}50%{color:#7a3fb5}}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+</head><body><div id="ld"><svg id="ldSvg" viewBox="0 20 1000 700" aria-label="Cargando">
+<g id="ldB"><path class="n" d="M230.0,330.0 L230.3,318.2 L231.0,306.5 L232.3,294.8 L234.1,283.1 L236.4,271.6 L239.2,260.1 L242.5,248.8 L246.3,237.7 L250.6,226.7 L255.3,215.9 L260.5,205.3 L266.2,195.0 L272.3,184.9 L278.8,175.1 L285.8,165.6 L293.2,156.4 L300.9,147.6 L309.1,139.1 L317.6,130.9 L326.4,123.2 L335.6,115.8 L345.1,108.8 L354.9,102.3 L365.0,96.2 L375.3,90.5 L385.9,85.3 L396.7,80.6 L407.7,76.3 L418.8,72.5 L430.1,69.2 L441.6,66.4 L453.1,64.1 L464.8,62.3 L476.5,61.0 L488.2,60.3 L500.0,60.0 L511.8,60.3 L523.5,61.0 L535.2,62.3 L546.9,64.1 L558.4,66.4 L569.9,69.2 L581.2,72.5 L592.3,76.3 L603.3,80.6 L614.1,85.3 L624.7,90.5 L635.0,96.2 L645.1,102.3 L654.9,108.8 L664.4,115.8 L673.6,123.2 L682.4,130.9 L690.9,139.1 L699.1,147.6 L706.8,156.4 L714.2,165.6 L721.2,175.1 L727.7,184.9 L733.8,195.0 L739.5,205.3 L744.7,215.9 L749.4,226.7 L753.7,237.7 L757.5,248.8 L760.8,260.1 L763.6,271.6 L765.9,283.1 L767.7,294.8 L769.0,306.5 L769.7,318.2 L770.0,330.0 L769.7,341.8 L769.0,353.5 L767.7,365.2 L765.9,376.9 L763.6,388.4 L760.8,399.9 L757.5,411.2 L753.7,422.3 L749.4,433.3 L744.7,444.1 L739.5,454.7 L733.8,465.0 L539.0,794.4 L537.9,796.1 L536.7,797.7 L535.5,799.3 L534.2,800.8 L532.8,802.2 L531.4,803.6 L529.9,805.0 L528.3,806.2 L526.7,807.4 L525.1,808.6 L523.3,809.6 L521.6,810.6 L519.8,811.5 L518.0,812.3 L516.1,813.1 L514.2,813.7 L512.3,814.3 L510.3,814.8 L508.4,815.2 L506.4,815.6 L504.4,815.8 L502.4,815.9 L500.4,816.0 L498.4,816.0 L496.4,815.9 L494.4,815.7 L492.4,815.4 L490.4,815.0 L488.5,814.5 L486.6,814.0 L484.6,813.4 L482.8,812.7 L480.9,811.9 L479.1,811.0 L477.3,810.0 L475.6,809.0 L473.9,807.9 L472.3,806.7 L470.7,805.5 L469.2,804.2 L467.8,802.8 L466.4,801.4 L465.0,799.9 L463.8,798.3 L462.6,796.7 L461.4,795.1 L460.4,793.3 L262.7,458.8 L257.3,448.4 L252.4,437.7 L247.9,426.8 L244.0,415.7 L240.5,404.4 L237.5,393.0 L235.0,381.5 L233.0,369.9 L231.5,358.2 L230.5,346.5 L230.0,334.7Z"/><path d="M264.0,330.0 L264.2,319.7 L264.9,309.4 L266.0,299.2 L267.6,289.0 L269.6,278.9 L272.0,268.9 L274.9,259.0 L278.2,249.3 L282.0,239.7 L286.1,230.3 L290.7,221.0 L295.6,212.0 L301.0,203.2 L306.7,194.6 L312.8,186.3 L319.2,178.3 L326.0,170.6 L333.1,163.1 L340.6,156.0 L348.3,149.2 L356.3,142.8 L364.6,136.7 L373.2,131.0 L382.0,125.6 L391.0,120.7 L400.3,116.1 L409.7,112.0 L419.3,108.2 L429.0,104.9 L438.9,102.0 L448.9,99.6 L459.0,97.6 L469.2,96.0 L479.4,94.9 L489.7,94.2 L500.0,94.0 L510.3,94.2 L520.6,94.9 L530.8,96.0 L541.0,97.6 L551.1,99.6 L561.1,102.0 L571.0,104.9 L580.7,108.2 L590.3,112.0 L599.7,116.1 L609.0,120.7 L618.0,125.6 L626.8,131.0 L635.4,136.7 L643.7,142.8 L651.7,149.2 L659.4,156.0 L666.9,163.1 L674.0,170.6 L680.8,178.3 L687.2,186.3 L693.3,194.6 L699.0,203.2 L704.4,212.0 L709.3,221.0 L713.9,230.3 L718.0,239.7 L721.8,249.3 L725.1,259.0 L728.0,268.9 L730.4,278.9 L732.4,289.0 L734.0,299.2 L735.1,309.4 L735.8,319.7 L736.0,330.0 L735.8,340.3 L735.1,350.6 L734.0,360.8 L732.4,371.0 L730.4,381.1 L728.0,391.1 L725.1,401.0 L721.8,410.7 L718.0,420.3 L713.9,429.7 L709.3,439.0 L704.4,448.0 L510.2,776.4 L509.9,776.8 L509.6,777.2 L509.3,777.6 L508.9,778.0 L508.6,778.4 L508.2,778.8 L507.8,779.1 L507.4,779.5 L507.0,779.8 L506.5,780.1 L506.1,780.3 L505.6,780.6 L505.2,780.8 L504.7,781.0 L504.2,781.2 L503.7,781.4 L503.2,781.6 L502.7,781.7 L502.2,781.8 L501.7,781.9 L501.2,781.9 L500.6,782.0 L500.1,782.0 L499.6,782.0 L499.1,782.0 L498.5,781.9 L498.0,781.8 L497.5,781.7 L497.0,781.6 L496.5,781.5 L496.0,781.3 L495.5,781.1 L495.0,780.9 L494.6,780.7 L494.1,780.4 L493.6,780.2 L493.2,779.9 L492.8,779.6 L492.4,779.3 L492.0,778.9 L491.6,778.6 L491.2,778.2 L490.9,777.8 L490.5,777.4 L490.2,777.0 L489.9,776.5 L489.7,776.1 L292.6,442.6 L287.9,433.5 L283.6,424.1 L279.7,414.6 L276.2,404.9 L273.1,395.1 L270.5,385.1 L268.3,375.0 L266.6,364.9 L265.3,354.7 L264.4,344.4 L264.0,334.1Z" fill="#fff"/></g>
+<circle class="n" cx="500" cy="330" r="200"/><circle class="s" cx="500" cy="330" r="169"/>
+<path class="n" d="M364.0,271.0 L454.7,243.0 L545.3,271.0 L636.0,243.0 L636.0,397.0 L545.3,425.0 L454.7,397.0 L364.0,425.0Z"/><path d="M368.5,277.3 L450.1,252.1 L450.1,390.7 L368.5,415.9Z" fill="#46b96e"/><path d="M459.2,252.1 L540.8,277.3 L540.8,415.9 L459.2,390.7Z" fill="#e8d4a0"/><path d="M549.9,277.3 L631.5,252.1 L631.5,390.7 L549.9,415.9Z" fill="#46b96e"/>
+<path d="M464.7,257.0 L488.7,297.6 L468.7,334.0 L494.7,366.8 L484.7,387.0" fill="none" stroke="#46aaeb" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M382.0,355.84000000000003 L426.0,334.0 L448.6666666666667,348.56" fill="none" stroke="#fff" stroke-width="6"/><path d="M559.3333333333334,297.6 L591.3333333333334,334.0 L615.3333333333334,319.44" fill="none" stroke="#fff" stroke-width="6"/>
+<path d="M563.3333333333334,259.6 L607.3333333333334,259.6 L585.3333333333334,301.6Z" fill="#f05046"/><g id="ldF"><path class="n" d="M230.0,330.0 L230.3,318.2 L231.0,306.5 L232.3,294.8 L234.1,283.1 L236.4,271.6 L239.2,260.1 L242.5,248.8 L246.3,237.7 L250.6,226.7 L255.3,215.9 L260.5,205.3 L266.2,195.0 L272.3,184.9 L278.8,175.1 L285.8,165.6 L293.2,156.4 L300.9,147.6 L309.1,139.1 L317.6,130.9 L326.4,123.2 L335.6,115.8 L345.1,108.8 L354.9,102.3 L365.0,96.2 L375.3,90.5 L385.9,85.3 L396.7,80.6 L407.7,76.3 L418.8,72.5 L430.1,69.2 L441.6,66.4 L453.1,64.1 L464.8,62.3 L476.5,61.0 L488.2,60.3 L500.0,60.0 L511.8,60.3 L523.5,61.0 L535.2,62.3 L546.9,64.1 L558.4,66.4 L569.9,69.2 L581.2,72.5 L592.3,76.3 L603.3,80.6 L614.1,85.3 L624.7,90.5 L635.0,96.2 L645.1,102.3 L654.9,108.8 L664.4,115.8 L673.6,123.2 L682.4,130.9 L690.9,139.1 L699.1,147.6 L706.8,156.4 L714.2,165.6 L721.2,175.1 L727.7,184.9 L733.8,195.0 L739.5,205.3 L744.7,215.9 L749.4,226.7 L753.7,237.7 L757.5,248.8 L760.8,260.1 L763.6,271.6 L765.9,283.1 L767.7,294.8 L769.0,306.5 L769.7,318.2 L770.0,330.0 L769.7,341.8 L769.0,353.5 L767.7,365.2 L765.9,376.9 L763.6,388.4 L760.8,399.9 L757.5,411.2 L753.7,422.3 L749.4,433.3 L744.7,444.1 L739.5,454.7 L733.8,465.0 L539.0,794.4 L537.9,796.1 L536.7,797.7 L535.5,799.3 L534.2,800.8 L532.8,802.2 L531.4,803.6 L529.9,805.0 L528.3,806.2 L526.7,807.4 L525.1,808.6 L523.3,809.6 L521.6,810.6 L519.8,811.5 L518.0,812.3 L516.1,813.1 L514.2,813.7 L512.3,814.3 L510.3,814.8 L508.4,815.2 L506.4,815.6 L504.4,815.8 L502.4,815.9 L500.4,816.0 L498.4,816.0 L496.4,815.9 L494.4,815.7 L492.4,815.4 L490.4,815.0 L488.5,814.5 L486.6,814.0 L484.6,813.4 L482.8,812.7 L480.9,811.9 L479.1,811.0 L477.3,810.0 L475.6,809.0 L473.9,807.9 L472.3,806.7 L470.7,805.5 L469.2,804.2 L467.8,802.8 L466.4,801.4 L465.0,799.9 L463.8,798.3 L462.6,796.7 L461.4,795.1 L460.4,793.3 L262.7,458.8 L257.3,448.4 L252.4,437.7 L247.9,426.8 L244.0,415.7 L240.5,404.4 L237.5,393.0 L235.0,381.5 L233.0,369.9 L231.5,358.2 L230.5,346.5 L230.0,334.7Z"/><path d="M264.0,330.0 L264.2,319.7 L264.9,309.4 L266.0,299.2 L267.6,289.0 L269.6,278.9 L272.0,268.9 L274.9,259.0 L278.2,249.3 L282.0,239.7 L286.1,230.3 L290.7,221.0 L295.6,212.0 L301.0,203.2 L306.7,194.6 L312.8,186.3 L319.2,178.3 L326.0,170.6 L333.1,163.1 L340.6,156.0 L348.3,149.2 L356.3,142.8 L364.6,136.7 L373.2,131.0 L382.0,125.6 L391.0,120.7 L400.3,116.1 L409.7,112.0 L419.3,108.2 L429.0,104.9 L438.9,102.0 L448.9,99.6 L459.0,97.6 L469.2,96.0 L479.4,94.9 L489.7,94.2 L500.0,94.0 L510.3,94.2 L520.6,94.9 L530.8,96.0 L541.0,97.6 L551.1,99.6 L561.1,102.0 L571.0,104.9 L580.7,108.2 L590.3,112.0 L599.7,116.1 L609.0,120.7 L618.0,125.6 L626.8,131.0 L635.4,136.7 L643.7,142.8 L651.7,149.2 L659.4,156.0 L666.9,163.1 L674.0,170.6 L680.8,178.3 L687.2,186.3 L693.3,194.6 L699.0,203.2 L704.4,212.0 L709.3,221.0 L713.9,230.3 L718.0,239.7 L721.8,249.3 L725.1,259.0 L728.0,268.9 L730.4,278.9 L732.4,289.0 L734.0,299.2 L735.1,309.4 L735.8,319.7 L736.0,330.0 L735.8,340.3 L735.1,350.6 L734.0,360.8 L732.4,371.0 L730.4,381.1 L728.0,391.1 L725.1,401.0 L721.8,410.7 L718.0,420.3 L713.9,429.7 L709.3,439.0 L704.4,448.0 L510.2,776.4 L509.9,776.8 L509.6,777.2 L509.3,777.6 L508.9,778.0 L508.6,778.4 L508.2,778.8 L507.8,779.1 L507.4,779.5 L507.0,779.8 L506.5,780.1 L506.1,780.3 L505.6,780.6 L505.2,780.8 L504.7,781.0 L504.2,781.2 L503.7,781.4 L503.2,781.6 L502.7,781.7 L502.2,781.8 L501.7,781.9 L501.2,781.9 L500.6,782.0 L500.1,782.0 L499.6,782.0 L499.1,782.0 L498.5,781.9 L498.0,781.8 L497.5,781.7 L497.0,781.6 L496.5,781.5 L496.0,781.3 L495.5,781.1 L495.0,780.9 L494.6,780.7 L494.1,780.4 L493.6,780.2 L493.2,779.9 L492.8,779.6 L492.4,779.3 L492.0,778.9 L491.6,778.6 L491.2,778.2 L490.9,777.8 L490.5,777.4 L490.2,777.0 L489.9,776.5 L489.7,776.1 L292.6,442.6 L287.9,433.5 L283.6,424.1 L279.7,414.6 L276.2,404.9 L273.1,395.1 L270.5,385.1 L268.3,375.0 L266.6,364.9 L265.3,354.7 L264.4,344.4 L264.0,334.1Z" fill="#fff"/></g></svg><b>Mapa Comunitario</b></div>
+<div class="app">
+<section id="auth" class="auth">
+<h1>📍 Mapa Comunitario</h1><p>Puntos estratégicos y de interés, creados por la comunidad.</p>
+<div class="tabs"><button id="tL" class="on">Ingresar</button><button id="tR">Registrarse</button></div>
+<div id="fN" class="hide"><label>Nombre de usuario</label><input id="name" autocomplete="username" maxlength="30"></div>
+<label>Correo</label><input id="email" type="email" autocomplete="email">
+<label>Contraseña</label><input id="pass" type="password" autocomplete="current-password">
+<div class="err" id="aerr"></div>
+<p class="meta" id="fgw" style="margin:6px 0 0"><a href="#" id="fg">¿Olvidaste tu contraseña?</a></p>
+<button class="btn" id="go">Ingresar</button>
+<p class="meta" style="text-align:center;margin-top:14px">Al continuar aceptas los <a href="https://smr1604.github.io/CommunityMap/terminos.html" target="_blank" rel="noopener">términos de uso</a> y la <a href="https://smr1604.github.io/CommunityMap/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
+</section>
+<section id="rec" class="auth hide"><h1>🔑 Nueva contraseña</h1><p>Elige una contraseña nueva para tu cuenta.</p>
+<label>Nueva contraseña</label><input id="np" type="password" autocomplete="new-password">
+<label>Repite la contraseña</label><input id="np2" type="password" autocomplete="new-password">
+<div class="err" id="rerr"></div><button class="btn" id="rcb">Guardar contraseña</button></section>
+<section id="main" class="hide" style="display:flex;flex-direction:column;flex:1;min-height:0">
+<header><div><b id="ttl">Mapa Comunitario</b><small id="who"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="rep" class="hide">Reportes</button><button id="nt">🔞 +18</button><button id="acc">Cuenta</button><button id="out">Salir</button></div></header>
+<div id="map">
+<div id="flt"><input id="q" placeholder="🔍 Buscar lugar" autocomplete="off" maxlength="40"><span id="chips" style="display:flex;gap:6px"></span></div>
+<div id="sr" class="hide"></div>
+<div class="zoom"><button id="zi">+</button><button id="zo">−</button><button id="loc" title="Mi ubicación">◎</button></div>
+<div class="hint" id="hint">Mueve y haz zoom con los dedos</div>
+<button class="fab" id="add">＋ Agregar ubicación</button>
+</div>
+<div id="sheet" class="sheet hide"></div>
+</section>
+</div>
+<div id="toast" class="hide"></div>
+<script>
+const CATS=[["vulcanizacion","Vulcanización","🛞"],["electro","Taller electroautomotor","🔌"],["futbol","Cancha de fútbol","⚽"],["tenis","Cancha de tenis","🎾"],["padel","Cancha de pádel","🏸"],["gimnasio","Gimnasio","🏋️"],["botilleria","Botillería","🍷"],["kiosco","Kiosco-minimarket","🏪"],["restaurante","Restaurante / comida","🍽️"],["otro","Otro","📍"]];
+const CATS_A=[["bar","Bar / pub","🍺"],["disco","Discoteca / club","💃"],["karaoke","Karaoke","🎤"],["cerveceria","Cervecería","🍻"],["noche_otro","Otro local nocturno","😈"]];
+const ADULT=new Set(CATS_A.map(c=>c[0])),needDesc=id=>id==="otro"||id==="noche_otro";
+const defSel=()=>({id:night?"bar":"vulcanizacion"});
+const cat=id=>CATS.concat(CATS_A).find(c=>c[0]===id)||CATS[CATS.length-1];
+const $=id=>document.getElementById(id);
+const SB_URL="https://eawdegrtuwvholhfcqlj.supabase.co",SB_KEY="sb_publishable_3UjRX7-gTpKUlTEf2b0tVw_SM1nUr6Q";
+const STADIA_KEY="";
+const tileUrl=st=>"https://tiles.stadiamaps.com/tiles/"+st+"/{z}/{x}/{y}{r}.png"+(STADIA_KEY?"?api_key="+STADIA_KEY:"");
+let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+let mode="L",me=null,gps=null,pending=null,adding=false,sel={id:"vulcanizacion"},places=[],map,layer,cl,editing=null,adultOK=false,ageOK=false,night=false,tiles,busy=false,tt,lt,center={lat:-33.4489,lng:-70.6693};
+const filt=new Set();
+const WEB_URL="https://smr1604.github.io/CommunityMap/";
+let recovering=location.hash.includes("type=recovery"),isAdmin=false;
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(tt);tt=setTimeout(()=>t.classList.add("hide"),3500)};
 
-      /* Map (Leaflet + Stadia Maps) */
-      function initMap() {
-        if (typeof L === "undefined") {
-          $("map").textContent =
-            "No se pudo cargar Leaflet. Revisa tu conexión.";
-          return;
-        }
-        if (map) {
-          map.invalidateSize();
-          return;
-        }
-        map = L.map("map", { zoomControl: false }).setView(
-          [center.lat, center.lng],
-          15,
-        );
-        tiles = L.tileLayer(
-          tileUrl(night ? "alidade_smooth_dark" : "alidade_smooth"),
-          {
-            maxZoom: 20,
-            attribution:
-              '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-          },
-        ).addTo(map);
-        cl = (
-          typeof L.markerClusterGroup === "function"
-            ? L.markerClusterGroup({
-                showCoverageOnHover: false,
-                maxClusterRadius: 45,
-              })
-            : L.layerGroup()
-        ).addTo(map);
-        layer = L.layerGroup().addTo(map);
-        document
-          .querySelectorAll("#flt,#sr,.zoom,.fab")
-          .forEach((el) => L.DomEvent.disableClickPropagation(el));
-        buildFlt();
-        map.on("click", (e) => {
-          if (adding) {
-            pending = { lat: e.latlng.lat, lng: e.latlng.lng };
-            render();
-            form();
-          }
-        });
-        map.on("moveend", () => {
-          clearTimeout(lt);
-          lt = setTimeout(loadPlaces, 400);
-        });
-      }
-      const icon = (ic, tmp, ad) =>
-        L.divIcon({
-          className: "",
-          html: `<div class="pin${tmp ? " tmp" : ""}${ad ? " adult" : ""}">${ic}</div>`,
-          iconSize: [38, 38],
-          iconAnchor: [19, 38],
-        });
-      function render() {
-        if (!map) return;
-        map.invalidateSize();
-        layer.clearLayers();
-        cl.clearLayers();
-        places
-          .filter(
-            (p) =>
-              ADULT.has(p.cat) === night && (!filt.size || filt.has(p.cat)),
-          )
-          .forEach((p) =>
-            L.marker([p.lat, p.lng], {
-              icon: icon(cat(p.cat)[2], false, ADULT.has(p.cat)),
-            })
-              .on("click", () => info(p))
-              .addTo(cl),
-          );
-        if (gps)
-          L.circleMarker([gps.lat, gps.lng], {
-            radius: 8,
-            color: "#fff",
-            weight: 3,
-            fillColor: "#2f7cf6",
-            fillOpacity: 1,
-          }).addTo(layer);
-        if (pending && !editing)
-          L.marker([pending.lat, pending.lng], {
-            icon: icon("❔", true),
-          }).addTo(layer);
-      }
-      const SEL =
-        "id,name,category,description,reference,price_note,lat,lng,user_id,profiles(username)";
-      const mapRow = (r) => ({
-        id: r.id,
-        name: r.name,
-        cat: r.category,
-        desc: r.description || "",
-        ref: r.reference || "",
-        price: r.price_note || "",
-        lat: r.lat,
-        lng: r.lng,
-        by: r.user_id,
-        byName: (r.profiles && r.profiles.username) || "usuario",
-      });
-      async function loadAdult() {
-        try {
-          const { data } = await sb
-            .from("profiles")
-            .select("adult_confirmed")
-            .eq("id", me.id)
-            .maybeSingle();
-          adultOK = !!(data && data.adult_confirmed);
-        } catch (e) {}
-      }
-      function askAdult(cb, back) {
-        adding = false;
-        $("add").classList.add("hide");
-        sh.innerHTML = `<h3>🔞 Sección +18</h3><p>Vas a entrar a una sección con locales de vida nocturna, solo para <b>mayores de 18 años</b>.</p>
+/* Auth (Supabase) */
+function tab(m){mode=m;$("tL").classList.toggle("on",m==="L");$("tR").classList.toggle("on",m==="R");
+$("fN").classList.toggle("hide",m==="L");$("go").textContent=m==="L"?"Ingresar":"Crear cuenta";$("aerr").textContent="";$("fgw").classList.toggle("hide",m==="R")}
+$("tL").onclick=()=>tab("L");$("tR").onclick=()=>tab("R");
+function msg(e){const m=(e&&e.message)||"";
+ if(/already|registered/i.test(m))return"Ese correo ya está registrado.";
+ if(/invalid login/i.test(m))return"Correo o contraseña incorrectos.";
+ if(/not confirmed/i.test(m))return"Debes confirmar tu correo antes de ingresar.";
+ if(/rate limit|too many/i.test(m))return"Demasiados intentos. Espera un momento.";
+ return m||"Ocurrió un error. Intenta de nuevo."}
+$("go").onclick=async()=>{
+ if(!sb)return $("aerr").textContent="No se pudo conectar con el servidor.";
+ if(busy)return;
+ const e=$("email").value.trim().toLowerCase(),p=$("pass").value,n=$("name").value.trim();
+ if(!/^\S+@\S+\.\S+$/.test(e))return $("aerr").textContent="Correo no válido.";
+ if(p.length<6)return $("aerr").textContent="La contraseña debe tener al menos 6 caracteres.";
+ if(mode==="R"&&n.length<2)return $("aerr").textContent="Ingresa un nombre de usuario (mínimo 2 letras).";
+ busy=true;$("go").textContent="Un momento…";$("aerr").textContent="";
+ try{
+  if(mode==="R"){
+   const {data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{username:n}}});
+   if(error)throw error;
+   if(data.user&&data.user.identities&&data.user.identities.length===0)throw{message:"already registered"};
+   if(!data.session){tab("L");$("aerr").textContent="Cuenta creada. Revisa tu correo para confirmarla y luego ingresa.";return}
+   enter(data.user);
+  }else{
+   const {data,error}=await sb.auth.signInWithPassword({email:e,password:p});
+   if(error)throw error;enter(data.user);
+  }
+ }catch(err){$("aerr").textContent=msg(err)}
+ finally{busy=false;$("go").textContent=mode==="L"?"Ingresar":"Crear cuenta"}
+};
+$("fg").onclick=async e=>{e.preventDefault();if(!sb||busy)return;
+ const em=$("email").value.trim().toLowerCase();
+ if(!/^\S+@\S+\.\S+$/.test(em))return $("aerr").textContent="Escribe tu correo arriba y vuelve a presionar el enlace.";
+ const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:WEB_URL});
+ $("aerr").textContent=error?msg(error):"Si el correo está registrado, te enviamos un enlace para crear una nueva contraseña."};
+function showRec(){recovering=true;$("auth").classList.add("hide");$("main").classList.add("hide");$("rec").classList.remove("hide")}
+$("rcb").onclick=async()=>{
+ const a=$("np").value,b=$("np2").value;
+ if(a.length<6)return $("rerr").textContent="La contraseña debe tener al menos 6 caracteres.";
+ if(a!==b)return $("rerr").textContent="Las contraseñas no coinciden.";
+ $("rcb").disabled=true;
+ const {data,error}=await sb.auth.updateUser({password:a});
+ $("rcb").disabled=false;
+ if(error)return $("rerr").textContent=msg(error);
+ try{history.replaceState(null,"",location.pathname)}catch(e){}
+ recovering=false;$("rec").classList.add("hide");enter(data.user);toast("Contraseña actualizada");
+};
+$("out").onclick=async()=>{try{await sb.auth.signOut()}catch(e){}
+ isAdmin=false;adultOK=false;ageOK=false;night=false;applyMode();filt.clear();buildFlt();$("rep").classList.add("hide");me=null;places=[];pending=null;if(layer)layer.clearLayers();if(cl)cl.clearLayers();$("auth").classList.remove("hide");$("main").classList.add("hide");$("sheet").classList.add("hide");$("add").classList.remove("hide")};
+function enter(u){
+ const md=u.user_metadata||{};me={id:u.id,name:md.username||(u.email||"usuario").split("@")[0]};
+ $("auth").classList.add("hide");$("main").classList.remove("hide");$("who").textContent="Sesión: "+me.name;checkAdmin();loadAdult();
+ setTimeout(()=>{initMap();loadPlaces();
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{gps={lat:p.coords.latitude,lng:p.coords.longitude};if(map)map.setView([gps.lat,gps.lng],16);render()},()=>{},{timeout:8000})},0);
+}
+
+/* Map (Leaflet + Stadia Maps) */
+function initMap(){
+ if(typeof L==="undefined"){$("map").textContent="No se pudo cargar Leaflet. Revisa tu conexión.";return}
+ if(map){map.invalidateSize();return}
+ map=L.map("map",{zoomControl:false}).setView([center.lat,center.lng],15);
+ tiles=L.tileLayer(tileUrl(night?"alidade_smooth_dark":"alidade_smooth"),{maxZoom:20,attribution:'&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ cl=(typeof L.markerClusterGroup==="function"?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45}):L.layerGroup()).addTo(map);
+ layer=L.layerGroup().addTo(map);
+ document.querySelectorAll("#flt,#sr,.zoom,.fab").forEach(el=>L.DomEvent.disableClickPropagation(el));
+ buildFlt();
+ map.on("click",e=>{if(adding){pending={lat:e.latlng.lat,lng:e.latlng.lng};render();form()}});
+ map.on("moveend",()=>{clearTimeout(lt);lt=setTimeout(loadPlaces,400)});
+}
+const icon=(ic,tmp,ad)=>L.divIcon({className:"",html:`<div class="pin${tmp?" tmp":""}${ad?" adult":""}">${ic}</div>`,iconSize:[38,38],iconAnchor:[19,38]});
+function render(){
+ if(!map)return;map.invalidateSize();layer.clearLayers();cl.clearLayers();
+ places.filter(p=>ADULT.has(p.cat)===night&&(!filt.size||filt.has(p.cat))).forEach(p=>L.marker([p.lat,p.lng],{icon:icon(cat(p.cat)[2],false,ADULT.has(p.cat))}).on("click",()=>info(p)).addTo(cl));
+ if(gps)L.circleMarker([gps.lat,gps.lng],{radius:8,color:"#fff",weight:3,fillColor:"#2f7cf6",fillOpacity:1}).addTo(layer);
+ if(pending&&!editing)L.marker([pending.lat,pending.lng],{icon:icon("❔",true)}).addTo(layer);
+}
+const SEL="id,name,category,description,reference,price_note,lat,lng,user_id,profiles(username)";
+const mapRow=r=>({id:r.id,name:r.name,cat:r.category,desc:r.description||"",ref:r.reference||"",price:r.price_note||"",lat:r.lat,lng:r.lng,by:r.user_id,byName:(r.profiles&&r.profiles.username)||"usuario"});
+async function loadAdult(){
+ try{const {data}=await sb.from("profiles").select("adult_confirmed").eq("id",me.id).maybeSingle();adultOK=!!(data&&data.adult_confirmed)}catch(e){}
+}
+function askAdult(cb,back){
+ adding=false;$("add").classList.add("hide");
+ sh.innerHTML=`<h3>🔞 Sección +18</h3><p>Vas a entrar a una sección con locales de vida nocturna, solo para <b>mayores de 18 años</b>.</p>
  <p class="meta">Al continuar declaras ser mayor de edad. Solo guardamos esa confirmación (sí/no), no tu fecha de nacimiento.</p>
  <div class="err" id="a18e"></div>
  <div class="row"><button class="btn sec" id="cx">No, volver</button><button class="btn" id="ok18">Soy mayor de 18</button></div>`;
-        $("cx").onclick = back || close;
-        $("ok18").onclick = async () => {
-          $("ok18").disabled = true;
-          if (!adultOK) {
-            const { data, error } = await sb
-              .from("profiles")
-              .update({ adult_confirmed: true })
-              .eq("id", me.id)
-              .select("id");
-            if (error || !data || !data.length) {
-              $("ok18").disabled = false;
-              return ($("a18e").textContent =
-                "No se pudo guardar. ¿Ejecutaste el SQL de la sección +18 en Supabase?");
-            }
-            adultOK = true;
-          }
-          ageOK = true;
-          cb && cb();
-        };
-        open();
-      }
-      function applyMode() {
-        if (night) document.documentElement.setAttribute("data-mode", "night");
-        else document.documentElement.removeAttribute("data-mode");
-        $("ttl").textContent = night ? "😈+18" : "Mapa Comunitario";
-        $("nt").textContent = night ? "← Salir de +18" : "🔞 +18";
-        $("hint").textContent = night
-          ? "🔞 Solo mayores de 18 · locales legales"
-          : "Mueve y haz zoom con los dedos";
-        if (tiles)
-          tiles.setUrl(
-            tileUrl(night ? "alidade_smooth_dark" : "alidade_smooth"),
-          );
-      }
-      function setMode(on) {
-        night = on;
-        applyMode();
-        filt.clear();
-        close();
-        buildFlt();
-        places = [];
-        render();
-        loadPlaces();
-      }
-      $("nt").onclick = () => {
-        if (night) return setMode(false);
-        if (!adultOK || !ageOK) return askAdult(() => setMode(true));
-        setMode(true);
-      };
-      function buildFlt() {
-        const f = $("chips");
-        f.innerHTML = "";
-        const mk = (txt, on, fn) => {
-          const b = document.createElement("button");
-          b.className = "chip" + (on ? " on" : "");
-          b.textContent = txt;
-          b.onclick = fn;
-          f.appendChild(b);
-        };
-        mk("Todos", !filt.size, () => {
-          filt.clear();
-          buildFlt();
-          render();
-        });
-        (night ? CATS_A : CATS).forEach((k) =>
-          mk(k[2] + " " + k[1], filt.has(k[0]), () => {
-            filt.has(k[0]) ? filt.delete(k[0]) : filt.add(k[0]);
-            buildFlt();
-            render();
-          }),
-        );
-      }
-      async function loadPlaces() {
-        if (!map || !sb || !me) return;
-        const b = map.getBounds();
-        let q = sb
-          .from("places")
-          .select(SEL)
-          .gte("lat", b.getSouth())
-          .lte("lat", b.getNorth())
-          .gte("lng", b.getWest())
-          .lte("lng", b.getEast());
-        const ad = [...ADULT];
-        q = night
-          ? q.in("category", ad)
-          : q.not("category", "in", "(" + ad.join(",") + ")");
-        const { data, error } = await q.limit(500);
-        if (error) {
-          toast("No se pudieron cargar las ubicaciones.");
-          return;
-        }
-        places = data.map(mapRow);
-        render();
-      }
-      let qt;
-      $("q").oninput = () => {
-        clearTimeout(qt);
-        const v = $("q").value.trim(),
-          box = $("sr");
-        if (v.length < 2) {
-          box.classList.add("hide");
-          return;
-        }
-        qt = setTimeout(async () => {
-          const { data, error } = await sb
-            .from("places")
-            .select(SEL)
-            .ilike("name", "%" + v + "%")
-            .limit(8);
-          box.innerHTML = "";
-          box.classList.remove("hide");
-          const rows = error
-            ? []
-            : data.map(mapRow).filter((p) => ADULT.has(p.cat) === night);
-          if (error || !rows.length) {
-            const d = document.createElement("div");
-            d.className = "meta";
-            d.style.padding = "10px 12px";
-            d.textContent = error ? "No se pudo buscar." : "Sin resultados.";
-            box.appendChild(d);
-            return;
-          }
-          rows.forEach((p) => {
-            const b = document.createElement("button");
-            b.textContent = cat(p.cat)[2] + " " + p.name;
-            b.onclick = () => {
-              box.classList.add("hide");
-              $("q").blur();
-              if (map) map.setView([p.lat, p.lng], 18);
-              info(p);
-            };
-            box.appendChild(b);
-          });
-        }, 300);
-      };
-      $("q").onkeydown = (e) => {
-        if (e.key === "Escape") {
-          $("q").value = "";
-          $("sr").classList.add("hide");
-        }
-      };
-      $("zi").onclick = () => map && map.zoomIn();
-      $("zo").onclick = () => map && map.zoomOut();
-      $("loc").onclick = () => locate();
-      function locate(cb) {
-        if (!navigator.geolocation) {
-          alert("Tu dispositivo no permite geolocalización.");
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          (p) => {
-            gps = { lat: p.coords.latitude, lng: p.coords.longitude };
-            if (map) map.setView([gps.lat, gps.lng], 16);
-            render();
-            if (typeof cb === "function") cb();
-          },
-          () => alert("No se pudo obtener tu ubicación. Revisa los permisos."),
-          { enableHighAccuracy: true, timeout: 10000 },
-        );
-      }
+ $("cx").onclick=back||close;
+ $("ok18").onclick=async()=>{
+  $("ok18").disabled=true;
+  if(!adultOK){
+   const {data,error}=await sb.from("profiles").update({adult_confirmed:true}).eq("id",me.id).select("id");
+   if(error||!data||!data.length){$("ok18").disabled=false;return $("a18e").textContent="No se pudo guardar. ¿Ejecutaste el SQL de la sección +18 en Supabase?"}
+   adultOK=true;
+  }
+  ageOK=true;cb&&cb();
+ };
+ open();
+}
+function applyMode(){
+ if(night)document.documentElement.setAttribute("data-mode","night");else document.documentElement.removeAttribute("data-mode");
+ $("ttl").textContent=night?"😈 Vida nocturna +18":"Mapa Comunitario";
+ $("nt").textContent=night?"← Salir de +18":"🔞 +18";
+ $("hint").textContent=night?"🔞 Solo mayores de 18 · locales legales":"Mueve y haz zoom con los dedos";
+ if(tiles)tiles.setUrl(tileUrl(night?"alidade_smooth_dark":"alidade_smooth"));
+}
+function setMode(on){
+ night=on;applyMode();filt.clear();close();buildFlt();places=[];render();loadPlaces();
+}
+$("nt").onclick=()=>{
+ if(night)return setMode(false);
+ if(!adultOK||!ageOK)return askAdult(()=>setMode(true));
+ setMode(true);
+};
+function buildFlt(){
+ const f=$("chips");f.innerHTML="";
+ const mk=(txt,on,fn)=>{const b=document.createElement("button");b.className="chip"+(on?" on":"");b.textContent=txt;b.onclick=fn;f.appendChild(b)};
+ mk("Todos",!filt.size,()=>{filt.clear();buildFlt();render()});
+ (night?CATS_A:CATS).forEach(k=>mk(k[2]+" "+k[1],filt.has(k[0]),()=>{filt.has(k[0])?filt.delete(k[0]):filt.add(k[0]);buildFlt();render()}));
+}
+async function loadPlaces(){
+ if(!map||!sb||!me)return;const b=map.getBounds();
+ let q=sb.from("places").select(SEL).gte("lat",b.getSouth()).lte("lat",b.getNorth()).gte("lng",b.getWest()).lte("lng",b.getEast());
+ const ad=[...ADULT];q=night?q.in("category",ad):q.not("category","in","("+ad.join(",")+")");
+ const {data,error}=await q.limit(500);
+ if(error){toast("No se pudieron cargar las ubicaciones.");return}
+ places=data.map(mapRow);
+ render();
+}
+let qt;
+$("q").oninput=()=>{clearTimeout(qt);const v=$("q").value.trim(),box=$("sr");
+ if(v.length<2){box.classList.add("hide");return}
+ qt=setTimeout(async()=>{
+  const {data,error}=await sb.from("places").select(SEL).ilike("name","%"+v+"%").limit(8);
+  box.innerHTML="";box.classList.remove("hide");
+  const rows=error?[]:data.map(mapRow).filter(p=>ADULT.has(p.cat)===night);
+  if(error||!rows.length){const d=document.createElement("div");d.className="meta";d.style.padding="10px 12px";d.textContent=error?"No se pudo buscar.":"Sin resultados.";box.appendChild(d);return}
+  rows.forEach(p=>{const b=document.createElement("button");b.textContent=cat(p.cat)[2]+" "+p.name;
+   b.onclick=()=>{box.classList.add("hide");$("q").blur();if(map)map.setView([p.lat,p.lng],18);info(p)};box.appendChild(b)});
+ },300)};
+$("q").onkeydown=e=>{if(e.key==="Escape"){$("q").value="";$("sr").classList.add("hide")}};
+$("zi").onclick=()=>map&&map.zoomIn();
+$("zo").onclick=()=>map&&map.zoomOut();
+$("loc").onclick=()=>locate();
+function locate(cb){
+ if(!navigator.geolocation){alert("Tu dispositivo no permite geolocalización.");return}
+ navigator.geolocation.getCurrentPosition(p=>{gps={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(map)map.setView([gps.lat,gps.lng],16);render();if(typeof cb==="function")cb()},
+ ()=>alert("No se pudo obtener tu ubicación. Revisa los permisos."),{enableHighAccuracy:true,timeout:10000});
+}
 
-      /* Hoja inferior */
-      const sh = $("sheet");
-      function open() {
-        sh.classList.remove("hide");
-        setTimeout(render, 0);
-      }
-      function close() {
-        sh.classList.add("hide");
-        adding = false;
-        pending = null;
-        editing = null;
-        sel = defSel();
-        $("add").classList.remove("hide");
-        setTimeout(render, 0);
-      }
-      $("add").onclick = () => {
-        adding = true;
-        $("add").classList.add("hide");
-        sh.innerHTML =
-          '<h3>Nueva ubicación</h3><p class="meta">Toca el mapa para marcar el punto, o usa tu ubicación actual.</p><div class="row"><button class="btn sec" id="useMe">◎ Usar mi ubicación</button><button class="btn sec" id="cx">Cancelar</button></div>';
-        open();
-        $("cx").onclick = close;
-        $("useMe").onclick = () =>
-          locate(() => {
-            pending = { ...gps };
-            render();
-            form();
-          });
-      };
-      function form() {
-        const c = cat(sel.id);
-        sh.innerHTML = `<h3>${editing ? "Editar ubicación" : "Nueva ubicación"}</h3>
+/* Hoja inferior */
+const sh=$("sheet");
+function open(){sh.classList.remove("hide");setTimeout(render,0)}
+function close(){sh.classList.add("hide");adding=false;pending=null;editing=null;sel=defSel();$("add").classList.remove("hide");setTimeout(render,0)}
+$("add").onclick=()=>{adding=true;$("add").classList.add("hide");
+ sh.innerHTML='<h3>Nueva ubicación</h3><p class="meta">Toca el mapa para marcar el punto, o usa tu ubicación actual.</p><div class="row"><button class="btn sec" id="useMe">◎ Usar mi ubicación</button><button class="btn sec" id="cx">Cancelar</button></div>';
+ open();$("cx").onclick=close;
+ $("useMe").onclick=()=>locate(()=>{pending={...gps};render();form()})};
+function form(){
+ const c=cat(sel.id);
+ sh.innerHTML=`<h3>${editing?"Editar ubicación":"Nueva ubicación"}</h3>
  <label>Nombre del lugar</label><input id="pn" maxlength="60">
  <label>Tipo de ubicación</label>
  <div class="dd"><button id="ddb"><span><span class="ic">${c[2]}</span> ${c[1]}</span><span>▾</span></button><ul id="ddl" class="hide"></ul></div>
- <div id="oth" class="${needDesc(sel.id) ? "" : "hide"}"><label>¿De qué trata este lugar?</label><textarea id="od" rows="2" maxlength="140"></textarea></div>
+ <div id="oth" class="${needDesc(sel.id)?"":"hide"}"><label>¿De qué trata este lugar?</label><textarea id="od" rows="2" maxlength="140"></textarea></div>
  <label>Referencia o información extra (opcional)</label><textarea id="rf" rows="2" maxlength="300" placeholder="Ej: frente a la farmacia, portón verde, entrada por el pasaje"></textarea>
  <label>Precio aproximado del servicio (opcional)</label><input id="pr" maxlength="60" placeholder="Ej: desde $5.000 o $10.000 - $15.000">
- ${ADULT.has(sel.id) ? '<p class="meta">' : ""}
+ ${ADULT.has(sel.id)?'<p class="meta">🔞 Solo locales legales para mayores de 18. No se permiten servicios sexuales, venta de drogas ni datos personales.</p>':''}
  <p class="meta">📌 ${pending.lat.toFixed(5)}, ${pending.lng.toFixed(5)}</p>
  <div class="err" id="ferr"></div>
- <div class="row"><button class="btn sec" id="cx">Cancelar</button><button class="btn" id="sv">${editing ? "Guardar cambios" : "Guardar"}</button></div>`;
-        $("pn").value = sel.n || "";
-        $("od").value = sel.o || "";
-        $("rf").value = sel.r || "";
-        $("pr").value = sel.p || "";
-        const ul = $("ddl"),
-          keep = () => ({
-            n: $("pn").value,
-            o: $("od").value,
-            r: $("rf").value,
-            p: $("pr").value,
-          });
-        const addLi = (k, fn) => {
-          const li = document.createElement("li");
-          li.innerHTML = `<span class="ic">${k[2]}</span>${k[1]}`;
-          li.onclick = fn;
-          ul.appendChild(li);
-        };
-        (night ? CATS_A : CATS).forEach((k) =>
-          addLi(k, () => {
-            sel = { id: k[0], ...keep() };
-            form();
-          }),
-        );
-        $("ddb").onclick = () => ul.classList.toggle("hide");
-        $("cx").onclick = close;
-        $("sv").onclick = async () => {
-          const n = $("pn").value.trim(),
-            o = $("od").value.trim(),
-            rf = $("rf").value.trim(),
-            pr = $("pr").value.trim();
-          if (!n) return ($("ferr").textContent = "Ponle un nombre al lugar.");
-          if (needDesc(sel.id) && !o)
-            return ($("ferr").textContent = "Indica de qué trata este lugar.");
-          $("sv").disabled = true;
-          if (editing) {
-            const { data, error } = await sb
-              .from("places")
-              .update({
-                name: n,
-                category: sel.id,
-                description: needDesc(sel.id) ? o : null,
-                reference: rf || null,
-                price_note: pr || null,
-              })
-              .eq("id", editing)
-              .select("id");
-            if (error || !data || !data.length) {
-              $("sv").disabled = false;
-              return ($("ferr").textContent = error
-                ? "No se pudo guardar: " + error.message
-                : "No se pudo guardar. Falta ejecutar editar-ubicaciones.sql en Supabase.");
-            }
-            toast("Ubicación actualizada");
-            close();
-            loadPlaces();
-            return;
-          }
-          const { error } = await sb.from("places").insert({
-            name: n,
-            category: sel.id,
-            description: needDesc(sel.id) ? o : null,
-            reference: rf || null,
-            price_note: pr || null,
-            lat: pending.lat,
-            lng: pending.lng,
-          });
-          if (error) {
-            $("sv").disabled = false;
-            return ($("ferr").textContent =
-              "No se pudo guardar: " + error.message);
-          }
-          toast("Ubicación agregada");
-          close();
-          loadPlaces();
-        };
-        render();
-      }
-      function info(p) {
-        const c = cat(p.cat);
-        adding = false;
-        $("add").classList.add("hide");
-        sh.innerHTML = `<h3><span class="ic">${c[2]}</span> <span id="t"></span></h3><div class="meta">${c[1]}</div><p id="d"></p><p id="rfd" class="meta"></p><p id="prd" class="meta"></p><div class="meta" id="b"></div>
+ <div class="row"><button class="btn sec" id="cx">Cancelar</button><button class="btn" id="sv">${editing?"Guardar cambios":"Guardar"}</button></div>`;
+ $("pn").value=sel.n||"";$("od").value=sel.o||"";$("rf").value=sel.r||"";$("pr").value=sel.p||"";
+ const ul=$("ddl"),keep=()=>({n:$("pn").value,o:$("od").value,r:$("rf").value,p:$("pr").value});
+ const addLi=(k,fn)=>{const li=document.createElement("li");li.innerHTML=`<span class="ic">${k[2]}</span>${k[1]}`;li.onclick=fn;ul.appendChild(li)};
+ (night?CATS_A:CATS).forEach(k=>addLi(k,()=>{sel={id:k[0],...keep()};form()}));
+ $("ddb").onclick=()=>ul.classList.toggle("hide");
+ $("cx").onclick=close;
+ $("sv").onclick=async()=>{
+  const n=$("pn").value.trim(),o=$("od").value.trim(),rf=$("rf").value.trim(),pr=$("pr").value.trim();
+  if(!n)return $("ferr").textContent="Ponle un nombre al lugar.";
+  if(needDesc(sel.id)&&!o)return $("ferr").textContent="Indica de qué trata este lugar.";
+  $("sv").disabled=true;
+  if(editing){
+   const {data,error}=await sb.from("places").update({name:n,category:sel.id,description:needDesc(sel.id)?o:null,reference:rf||null,price_note:pr||null}).eq("id",editing).select("id");
+   if(error||!data||!data.length){$("sv").disabled=false;return $("ferr").textContent=error?"No se pudo guardar: "+error.message:"No se pudo guardar. Falta ejecutar editar-ubicaciones.sql en Supabase."}
+   toast("Ubicación actualizada");close();loadPlaces();return;
+  }
+  const {error}=await sb.from("places").insert({name:n,category:sel.id,description:needDesc(sel.id)?o:null,reference:rf||null,price_note:pr||null,lat:pending.lat,lng:pending.lng});
+  if(error){$("sv").disabled=false;return $("ferr").textContent="No se pudo guardar: "+error.message}
+  toast("Ubicación agregada");close();loadPlaces();
+ };
+ render();
+}
+function info(p){
+ const c=cat(p.cat);adding=false;$("add").classList.add("hide");
+ sh.innerHTML=`<h3><span class="ic">${c[2]}</span> <span id="t"></span></h3><div class="meta">${c[1]}</div><p id="d"></p><p id="rfd" class="meta"></p><p id="prd" class="meta"></p><div class="meta" id="b"></div>
  <div class="row"><a class="btn sec" id="gm" target="_blank" rel="noopener">🗺️ Google Maps</a><a class="btn sec" id="wz" target="_blank" rel="noopener">🚗 Waze</a></div>
- <div class="row"><button class="btn sec" id="cx">Cerrar</button>${p.by === me.id ? '<button class="btn sec" id="ed">Editar</button><button class="btn sec del" id="rm">Eliminar</button>' : '<button class="btn sec" id="rp">Reportar</button>'}</div>`;
-        $("t").textContent = p.name;
-        $("d").textContent = p.desc || "";
-        $("rfd").textContent = p.ref ? "📝 Referencia: " + p.ref : "";
-        $("prd").textContent = p.price
-          ? "💲 Precio aproximado: " + p.price
-          : "";
-        $("b").textContent = "Agregado por " + p.byName;
-        $("gm").href =
-          `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
-        $("wz").href = `https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
-        $("cx").onclick = close;
-        if ($("ed"))
-          $("ed").onclick = () => {
-            editing = p.id;
-            pending = { lat: p.lat, lng: p.lng };
-            sel = { id: p.cat, n: p.name, o: p.desc, r: p.ref, p: p.price };
-            form();
-          };
-        if ($("rm"))
-          $("rm").onclick = async () => {
-            const { error } = await sb.from("places").delete().eq("id", p.id);
-            if (error) return toast("No se pudo eliminar.");
-            places = places.filter((x) => x.id !== p.id);
-            toast("Ubicación eliminada");
-            close();
-          };
-        if ($("rp"))
-          $("rp").onclick = async () => {
-            const r = prompt("¿Por qué reportas este lugar? (opcional)");
-            if (r === null) return;
-            const { error } = await sb
-              .from("reports")
-              .insert({ place_id: p.id, reason: (r || "").slice(0, 200) });
-            toast(
-              error
-                ? error.code === "23505"
-                  ? "Ya reportaste este lugar."
-                  : "No se pudo enviar el reporte."
-                : "Reporte enviado. ¡Gracias!",
-            );
-          };
-        open();
-      }
-      $("acc").onclick = () => {
-        adding = false;
-        pending = null;
-        $("add").classList.add("hide");
-        sh.innerHTML = `<h3>Mi cuenta</h3><p class="meta" id="am"></p>
+ <div class="row"><button class="btn sec" id="cx">Cerrar</button>${p.by===me.id?'<button class="btn sec" id="ed">Editar</button><button class="btn sec del" id="rm">Eliminar</button>':'<button class="btn sec" id="rp">Reportar</button>'}</div>`;
+ $("t").textContent=p.name;$("d").textContent=p.desc||"";$("rfd").textContent=p.ref?"📝 Referencia: "+p.ref:"";$("prd").textContent=p.price?"💲 Precio aproximado: "+p.price:"";$("b").textContent="Agregado por "+p.byName;
+ $("gm").href=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
+ $("wz").href=`https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
+ $("cx").onclick=close;
+ if($("ed"))$("ed").onclick=()=>{editing=p.id;pending={lat:p.lat,lng:p.lng};sel={id:p.cat,n:p.name,o:p.desc,r:p.ref,p:p.price};form()};
+ if($("rm"))$("rm").onclick=async()=>{const {error}=await sb.from("places").delete().eq("id",p.id);
+  if(error)return toast("No se pudo eliminar.");places=places.filter(x=>x.id!==p.id);toast("Ubicación eliminada");close()};
+ if($("rp"))$("rp").onclick=async()=>{const r=prompt("¿Por qué reportas este lugar? (opcional)");if(r===null)return;
+  const {error}=await sb.from("reports").insert({place_id:p.id,reason:(r||"").slice(0,200)});
+  toast(error?(error.code==="23505"?"Ya reportaste este lugar.":"No se pudo enviar el reporte."):"Reporte enviado. ¡Gracias!")};
+ open();
+}
+$("acc").onclick=()=>{adding=false;pending=null;$("add").classList.add("hide");
+ sh.innerHTML=`<h3>Mi cuenta</h3><p class="meta" id="am"></p>
  <p>Si eliminas tu cuenta se borrarán tu perfil y todas las ubicaciones que agregaste. Esta acción no se puede deshacer.</p>
  <label>Escribe ELIMINAR para confirmar</label><input id="dc" autocomplete="off">
  <div class="err" id="derr"></div>
  <div class="row"><button class="btn sec" id="cx">Cancelar</button><button class="btn sec del" id="dl">Eliminar mi cuenta</button></div>`;
-        $("am").textContent = "Usuario: " + me.name;
-        $("cx").onclick = close;
-        $("dl").onclick = async () => {
-          if ($("dc").value.trim().toUpperCase() !== "ELIMINAR")
-            return ($("derr").textContent = "Escribe ELIMINAR para confirmar.");
-          $("dl").disabled = true;
-          const { error } = await sb.rpc("delete_my_account");
-          if (error) {
-            $("dl").disabled = false;
-            return ($("derr").textContent =
-              "No se pudo eliminar: " + error.message);
-          }
-          await $("out").onclick();
-          toast("Tu cuenta fue eliminada");
-        };
-        open();
-      };
-      async function checkAdmin() {
-        try {
-          const { data } = await sb
-            .from("admins")
-            .select("user_id")
-            .eq("user_id", me.id)
-            .maybeSingle();
-          isAdmin = !!data;
-          $("rep").classList.toggle("hide", !isAdmin);
-        } catch (e) {}
-      }
-      $("rep").onclick = async () => {
-        adding = false;
-        pending = null;
-        $("add").classList.add("hide");
-        sh.innerHTML =
-          '<h3>Reportes</h3><p class="meta" id="rm0">Cargando…</p><div id="rl"></div><div class="row"><button class="btn sec" id="cx">Cerrar</button></div>';
-        $("cx").onclick = close;
-        open();
-        const { data, error } = await sb
-          .from("reports")
-          .select(
-            "id,reason,created_at,place_id,places(id,name,category,lat,lng,profiles(username))",
-          )
-          .order("created_at", { ascending: false })
-          .limit(300);
-        if (error) {
-          $("rm0").textContent =
-            "No se pudieron cargar los reportes: " + error.message;
-          return;
-        }
-        const g = {};
-        data.forEach((r) => {
-          if (!r.places) return;
-          (g[r.place_id] = g[r.place_id] || { p: r.places, rs: [] }).rs.push(r);
-        });
-        const items = Object.values(g).sort(
-          (a, b) => b.rs.length - a.rs.length,
-        );
-        $("rm0").textContent = items.length
-          ? items.length +
-            " ubicación(es) con reportes, la más reportada primero."
-          : "No hay reportes pendientes. 🎉";
-        const box = $("rl");
-        const mk = (t, txt, fn) => {
-          const b = document.createElement("button");
-          b.className = "btn sec";
-          b.textContent = txt;
-          b.onclick = fn;
-          return b;
-        };
-        items.forEach((it) => {
-          const c = cat(it.p.category),
-            d = document.createElement("div");
-          d.className = "rc";
-          const h = document.createElement("b");
-          h.textContent =
-            c[2] +
-            " " +
-            it.p.name +
-            " — " +
-            it.rs.length +
-            " reporte(s)" +
-            (it.rs.length >= 3 ? " · oculto al público" : "");
-          d.appendChild(h);
-          const by = document.createElement("div");
-          by.className = "meta";
-          by.textContent =
-            c[1] +
-            " · agregado por " +
-            ((it.p.profiles && it.p.profiles.username) || "usuario");
-          d.appendChild(by);
-          const ul = document.createElement("ul");
-          it.rs.forEach((r) => {
-            const li = document.createElement("li");
-            li.textContent = r.reason || "(sin motivo)";
-            ul.appendChild(li);
-          });
-          d.appendChild(ul);
-          const row = document.createElement("div");
-          row.className = "row";
-          row.appendChild(
-            mk(0, "Ver en mapa", () => {
-              const ad = ADULT.has(it.p.category);
-              if (ad !== night) setMode(ad);
-              close();
-              if (map) map.setView([it.p.lat, it.p.lng], 18);
-            }),
-          );
-          row.appendChild(
-            mk(0, "Descartar", async () => {
-              const { error } = await sb
-                .from("reports")
-                .delete()
-                .eq("place_id", it.p.id);
-              if (error) return toast("No se pudo descartar.");
-              d.remove();
-              toast("Reportes descartados");
-            }),
-          );
-          const del = mk(0, "Eliminar lugar", async () => {
-            if (!confirm("¿Eliminar «" + it.p.name + "» para todos?")) return;
-            const { error } = await sb
-              .from("places")
-              .delete()
-              .eq("id", it.p.id);
-            if (error) return toast("No se pudo eliminar.");
-            d.remove();
-            toast("Lugar eliminado");
-            loadPlaces();
-          });
-          del.classList.add("del");
-          row.appendChild(del);
-          d.appendChild(row);
-          box.appendChild(d);
-        });
-      };
-      addEventListener("resize", render);
-      if (sb)
-        sb.auth.onAuthStateChange((ev) => {
-          if (ev === "PASSWORD_RECOVERY") showRec();
-        });
-      (async () => {
-        if (!sb) return;
-        try {
-          const { data } = await sb.auth.getSession();
-          if (recovering) {
-            showRec();
-            return;
-          }
-          if (data.session) enter(data.session.user);
-        } catch (e) {}
-      })();
-    </script>
-  </body>
-</html>
+ $("am").textContent="Usuario: "+me.name;
+ $("cx").onclick=close;
+ $("dl").onclick=async()=>{
+  if($("dc").value.trim().toUpperCase()!=="ELIMINAR")return $("derr").textContent="Escribe ELIMINAR para confirmar.";
+  $("dl").disabled=true;
+  const {error}=await sb.rpc("delete_my_account");
+  if(error){$("dl").disabled=false;return $("derr").textContent="No se pudo eliminar: "+error.message}
+  await $("out").onclick();toast("Tu cuenta fue eliminada");
+ };
+ open();
+};
+async function checkAdmin(){
+ try{const {data}=await sb.from("admins").select("user_id").eq("user_id",me.id).maybeSingle();isAdmin=!!data;$("rep").classList.toggle("hide",!isAdmin)}catch(e){}
+}
+$("rep").onclick=async()=>{
+ adding=false;pending=null;$("add").classList.add("hide");
+ sh.innerHTML='<h3>Reportes</h3><p class="meta" id="rm0">Cargando…</p><div id="rl"></div><div class="row"><button class="btn sec" id="cx">Cerrar</button></div>';
+ $("cx").onclick=close;open();
+ const {data,error}=await sb.from("reports").select("id,reason,created_at,place_id,places(id,name,category,lat,lng,profiles(username))").order("created_at",{ascending:false}).limit(300);
+ if(error){$("rm0").textContent="No se pudieron cargar los reportes: "+error.message;return}
+ const g={};data.forEach(r=>{if(!r.places)return;(g[r.place_id]=g[r.place_id]||{p:r.places,rs:[]}).rs.push(r)});
+ const items=Object.values(g).sort((a,b)=>b.rs.length-a.rs.length);
+ $("rm0").textContent=items.length?items.length+" ubicación(es) con reportes, la más reportada primero.":"No hay reportes pendientes. 🎉";
+ const box=$("rl");
+ const mk=(t,txt,fn)=>{const b=document.createElement("button");b.className="btn sec";b.textContent=txt;b.onclick=fn;return b};
+ items.forEach(it=>{
+  const c=cat(it.p.category),d=document.createElement("div");d.className="rc";
+  const h=document.createElement("b");h.textContent=c[2]+" "+it.p.name+" — "+it.rs.length+" reporte(s)"+(it.rs.length>=3?" · oculto al público":"");d.appendChild(h);
+  const by=document.createElement("div");by.className="meta";by.textContent=c[1]+" · agregado por "+((it.p.profiles&&it.p.profiles.username)||"usuario");d.appendChild(by);
+  const ul=document.createElement("ul");it.rs.forEach(r=>{const li=document.createElement("li");li.textContent=r.reason||"(sin motivo)";ul.appendChild(li)});d.appendChild(ul);
+  const row=document.createElement("div");row.className="row";
+  row.appendChild(mk(0,"Ver en mapa",()=>{const ad=ADULT.has(it.p.category);if(ad!==night)setMode(ad);close();if(map)map.setView([it.p.lat,it.p.lng],18)}));
+  row.appendChild(mk(0,"Descartar",async()=>{const {error}=await sb.from("reports").delete().eq("place_id",it.p.id);if(error)return toast("No se pudo descartar.");d.remove();toast("Reportes descartados")}));
+  const del=mk(0,"Eliminar lugar",async()=>{if(!confirm("¿Eliminar «"+it.p.name+"» para todos?"))return;const {error}=await sb.from("places").delete().eq("id",it.p.id);if(error)return toast("No se pudo eliminar.");d.remove();toast("Lugar eliminado");loadPlaces()});
+  del.classList.add("del");row.appendChild(del);
+  d.appendChild(row);box.appendChild(d);
+ });
+};
+addEventListener("resize",render);
+if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")showRec()});
+(function(){const B=document.getElementById("ldB"),F=document.getElementById("ldF");if(!B||!F)return;const red=matchMedia("(prefers-reduced-motion:reduce)").matches,t0=performance.now();
+function f(n){if(!document.getElementById("ld"))return;const a=red?2.5:(n-t0)/2600*6.2832,z=Math.sin(a),sc=.58+.16*z,tr="translate("+(500+330*Math.cos(a))+" "+(395+40*z)+") scale("+sc+") translate(-500 -550)",on=z>0?F:B,off=z>0?B:F;on.setAttribute("transform",tr);on.style.display="";off.style.display="none";if(!red)requestAnimationFrame(f)}
+requestAnimationFrame(f)})();
+const ldT0=Date.now();let ldDone=0;
+function hideLoader(){if(ldDone)return;ldDone=1;const e=document.getElementById("ld");if(!e)return;setTimeout(()=>{e.classList.add("off");setTimeout(()=>e.remove(),450)},Math.max(0,2400-(Date.now()-ldT0)))}
+setTimeout(hideLoader,10000);
+(async()=>{try{if(!sb)return;const {data}=await sb.auth.getSession();if(recovering){showRec();return}if(data.session)enter(data.session.user)}catch(e){}finally{hideLoader()}})();
+</script></body></html>
