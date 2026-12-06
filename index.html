@@ -48,6 +48,7 @@ header button{border:1px solid var(--bd);background:none;border-radius:8px;paddi
 .del{color:var(--dg)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:2000;font-size:13px;max-width:90%}
 a.btn{display:block;text-align:center;text-decoration:none;flex:1}
+.rc{border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}.rc ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--mu)}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 </head><body>
 <div class="app">
@@ -58,10 +59,16 @@ a.btn{display:block;text-align:center;text-decoration:none;flex:1}
 <label>Correo</label><input id="email" type="email" autocomplete="email">
 <label>Contraseña</label><input id="pass" type="password" autocomplete="current-password">
 <div class="err" id="aerr"></div>
+<p class="meta" id="fgw" style="margin:6px 0 0"><a href="#" id="fg">¿Olvidaste tu contraseña?</a></p>
 <button class="btn" id="go">Ingresar</button>
+<p class="meta" style="text-align:center;margin-top:14px">Al continuar aceptas la <a href="https://smr1604.github.io/CommunityMap/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
 </section>
+<section id="rec" class="auth hide"><h1>🔑 Nueva contraseña</h1><p>Elige una contraseña nueva para tu cuenta.</p>
+<label>Nueva contraseña</label><input id="np" type="password" autocomplete="new-password">
+<label>Repite la contraseña</label><input id="np2" type="password" autocomplete="new-password">
+<div class="err" id="rerr"></div><button class="btn" id="rcb">Guardar contraseña</button></section>
 <section id="main" class="hide" style="display:flex;flex-direction:column;flex:1;min-height:0">
-<header><div><b>Mapa Comunitario</b><small id="who"></small></div><button id="out">Salir</button></header>
+<header><div><b>Mapa Comunitario</b><small id="who"></small></div><div style="display:flex;gap:8px"><button id="rep" class="hide">Reportes</button><button id="acc">Cuenta</button><button id="out">Salir</button></div></header>
 <div id="map">
 <div class="zoom"><button id="zi">+</button><button id="zo">−</button><button id="loc" title="Mi ubicación">◎</button></div>
 <div class="hint">Mueve y haz zoom con los dedos</div>
@@ -78,11 +85,13 @@ const $=id=>document.getElementById(id);
 const SB_URL="https://eawdegrtuwvholhfcqlj.supabase.co",SB_KEY="sb_publishable_3UjRX7-gTpKUlTEf2b0tVw_SM1nUr6Q";
 let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 let mode="L",me=null,gps=null,pending=null,adding=false,sel={id:"vulcanizacion"},places=[],map,layer,busy=false,tt,lt,center={lat:-33.4489,lng:-70.6693};
+const WEB_URL="https://smr1604.github.io/CommunityMap/";
+let recovering=location.hash.includes("type=recovery"),isAdmin=false;
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(tt);tt=setTimeout(()=>t.classList.add("hide"),3500)};
 
 /* Auth (Supabase) */
 function tab(m){mode=m;$("tL").classList.toggle("on",m==="L");$("tR").classList.toggle("on",m==="R");
-$("fN").classList.toggle("hide",m==="L");$("go").textContent=m==="L"?"Ingresar":"Crear cuenta";$("aerr").textContent=""}
+$("fN").classList.toggle("hide",m==="L");$("go").textContent=m==="L"?"Ingresar":"Crear cuenta";$("aerr").textContent="";$("fgw").classList.toggle("hide",m==="R")}
 $("tL").onclick=()=>tab("L");$("tR").onclick=()=>tab("R");
 function msg(e){const m=(e&&e.message)||"";
  if(/already|registered/i.test(m))return"Ese correo ya está registrado.";
@@ -112,11 +121,28 @@ $("go").onclick=async()=>{
  }catch(err){$("aerr").textContent=msg(err)}
  finally{busy=false;$("go").textContent=mode==="L"?"Ingresar":"Crear cuenta"}
 };
+$("fg").onclick=async e=>{e.preventDefault();if(!sb||busy)return;
+ const em=$("email").value.trim().toLowerCase();
+ if(!/^\S+@\S+\.\S+$/.test(em))return $("aerr").textContent="Escribe tu correo arriba y vuelve a presionar el enlace.";
+ const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:WEB_URL});
+ $("aerr").textContent=error?msg(error):"Si el correo está registrado, te enviamos un enlace para crear una nueva contraseña."};
+function showRec(){recovering=true;$("auth").classList.add("hide");$("main").classList.add("hide");$("rec").classList.remove("hide")}
+$("rcb").onclick=async()=>{
+ const a=$("np").value,b=$("np2").value;
+ if(a.length<6)return $("rerr").textContent="La contraseña debe tener al menos 6 caracteres.";
+ if(a!==b)return $("rerr").textContent="Las contraseñas no coinciden.";
+ $("rcb").disabled=true;
+ const {data,error}=await sb.auth.updateUser({password:a});
+ $("rcb").disabled=false;
+ if(error)return $("rerr").textContent=msg(error);
+ try{history.replaceState(null,"",location.pathname)}catch(e){}
+ recovering=false;$("rec").classList.add("hide");enter(data.user);toast("Contraseña actualizada");
+};
 $("out").onclick=async()=>{try{await sb.auth.signOut()}catch(e){}
- me=null;places=[];pending=null;if(layer)layer.clearLayers();$("auth").classList.remove("hide");$("main").classList.add("hide");$("sheet").classList.add("hide");$("add").classList.remove("hide")};
+ isAdmin=false;$("rep").classList.add("hide");me=null;places=[];pending=null;if(layer)layer.clearLayers();$("auth").classList.remove("hide");$("main").classList.add("hide");$("sheet").classList.add("hide");$("add").classList.remove("hide")};
 function enter(u){
  const md=u.user_metadata||{};me={id:u.id,name:md.username||(u.email||"usuario").split("@")[0]};
- $("auth").classList.add("hide");$("main").classList.remove("hide");$("who").textContent="Sesión: "+me.name;
+ $("auth").classList.add("hide");$("main").classList.remove("hide");$("who").textContent="Sesión: "+me.name;checkAdmin();
  setTimeout(()=>{initMap();loadPlaces();
   if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{gps={lat:p.coords.latitude,lng:p.coords.longitude};if(map)map.setView([gps.lat,gps.lng],16);render()},()=>{},{timeout:8000})},0);
 }
@@ -208,6 +234,51 @@ function info(p){
   toast(error?(error.code==="23505"?"Ya reportaste este lugar.":"No se pudo enviar el reporte."):"Reporte enviado. ¡Gracias!")};
  open();
 }
+$("acc").onclick=()=>{adding=false;pending=null;$("add").classList.add("hide");
+ sh.innerHTML=`<h3>Mi cuenta</h3><p class="meta" id="am"></p>
+ <p>Si eliminas tu cuenta se borrarán tu perfil y todas las ubicaciones que agregaste. Esta acción no se puede deshacer.</p>
+ <label>Escribe ELIMINAR para confirmar</label><input id="dc" autocomplete="off">
+ <div class="err" id="derr"></div>
+ <div class="row"><button class="btn sec" id="cx">Cancelar</button><button class="btn sec del" id="dl">Eliminar mi cuenta</button></div>`;
+ $("am").textContent="Usuario: "+me.name;
+ $("cx").onclick=close;
+ $("dl").onclick=async()=>{
+  if($("dc").value.trim().toUpperCase()!=="ELIMINAR")return $("derr").textContent="Escribe ELIMINAR para confirmar.";
+  $("dl").disabled=true;
+  const {error}=await sb.rpc("delete_my_account");
+  if(error){$("dl").disabled=false;return $("derr").textContent="No se pudo eliminar: "+error.message}
+  await $("out").onclick();toast("Tu cuenta fue eliminada");
+ };
+ open();
+};
+async function checkAdmin(){
+ try{const {data}=await sb.from("admins").select("user_id").eq("user_id",me.id).maybeSingle();isAdmin=!!data;$("rep").classList.toggle("hide",!isAdmin)}catch(e){}
+}
+$("rep").onclick=async()=>{
+ adding=false;pending=null;$("add").classList.add("hide");
+ sh.innerHTML='<h3>Reportes</h3><p class="meta" id="rm0">Cargando…</p><div id="rl"></div><div class="row"><button class="btn sec" id="cx">Cerrar</button></div>';
+ $("cx").onclick=close;open();
+ const {data,error}=await sb.from("reports").select("id,reason,created_at,place_id,places(id,name,category,lat,lng,profiles(username))").order("created_at",{ascending:false}).limit(300);
+ if(error){$("rm0").textContent="No se pudieron cargar los reportes: "+error.message;return}
+ const g={};data.forEach(r=>{if(!r.places)return;(g[r.place_id]=g[r.place_id]||{p:r.places,rs:[]}).rs.push(r)});
+ const items=Object.values(g).sort((a,b)=>b.rs.length-a.rs.length);
+ $("rm0").textContent=items.length?items.length+" ubicación(es) con reportes, la más reportada primero.":"No hay reportes pendientes. 🎉";
+ const box=$("rl");
+ const mk=(t,txt,fn)=>{const b=document.createElement("button");b.className="btn sec";b.textContent=txt;b.onclick=fn;return b};
+ items.forEach(it=>{
+  const c=cat(it.p.category),d=document.createElement("div");d.className="rc";
+  const h=document.createElement("b");h.textContent=c[2]+" "+it.p.name+" — "+it.rs.length+" reporte(s)";d.appendChild(h);
+  const by=document.createElement("div");by.className="meta";by.textContent=c[1]+" · agregado por "+((it.p.profiles&&it.p.profiles.username)||"usuario");d.appendChild(by);
+  const ul=document.createElement("ul");it.rs.forEach(r=>{const li=document.createElement("li");li.textContent=r.reason||"(sin motivo)";ul.appendChild(li)});d.appendChild(ul);
+  const row=document.createElement("div");row.className="row";
+  row.appendChild(mk(0,"Ver en mapa",()=>{close();if(map)map.setView([it.p.lat,it.p.lng],18)}));
+  row.appendChild(mk(0,"Descartar",async()=>{const {error}=await sb.from("reports").delete().eq("place_id",it.p.id);if(error)return toast("No se pudo descartar.");d.remove();toast("Reportes descartados")}));
+  const del=mk(0,"Eliminar lugar",async()=>{if(!confirm("¿Eliminar «"+it.p.name+"» para todos?"))return;const {error}=await sb.from("places").delete().eq("id",it.p.id);if(error)return toast("No se pudo eliminar.");d.remove();toast("Lugar eliminado");loadPlaces()});
+  del.classList.add("del");row.appendChild(del);
+  d.appendChild(row);box.appendChild(d);
+ });
+};
 addEventListener("resize",render);
-(async()=>{if(!sb)return;try{const {data}=await sb.auth.getSession();if(data.session)enter(data.session.user)}catch(e){}})();
+if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")showRec()});
+(async()=>{if(!sb)return;try{const {data}=await sb.auth.getSession();if(recovering){showRec();return}if(data.session)enter(data.session.user)}catch(e){}})();
 </script></body></html>
