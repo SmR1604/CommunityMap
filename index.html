@@ -567,7 +567,7 @@
     <script>
       const CATS = [
         ["vulcanizacion", "Vulcanización", "🛞"],
-        ["electro", "Taller electroautomotor", "🔌"],
+        ["electro", "Taller", "🔌"],
         ["futbol", "Cancha de fútbol", "⚽"],
         ["tenis", "Cancha de tenis", "🎾"],
         ["padel", "Cancha de pádel", "🏸"],
@@ -940,9 +940,7 @@
       function applyMode() {
         if (night) document.documentElement.setAttribute("data-mode", "night");
         else document.documentElement.removeAttribute("data-mode");
-        $("ttl").textContent = night
-          ? "😈 Vida nocturna +18"
-          : "Mapa Comunitario";
+        $("ttl").textContent = night ? "😈+18" : "Mapa Comunitario";
         $("nt").textContent = night ? "← Salir de +18" : "🔞 +18";
         $("hint").textContent = night
           ? "🔞 Solo mayores de 18 · locales legales"
@@ -1117,7 +1115,7 @@
  <div id="oth" class="${needDesc(sel.id) ? "" : "hide"}"><label>¿De qué trata este lugar?</label><textarea id="od" rows="2" maxlength="140"></textarea></div>
  <label>Referencia o información extra (opcional)</label><textarea id="rf" rows="2" maxlength="300" placeholder="Ej: frente a la farmacia, portón verde, entrada por el pasaje"></textarea>
  <label>Precio aproximado del servicio (opcional)</label><input id="pr" maxlength="60" placeholder="Ej: desde $5.000 o $10.000 - $15.000">
- ${ADULT.has(sel.id) ? '<p class="meta">🔞 Solo locales legales para mayores de 18. No se permiten servicios sexuales, venta de drogas ni datos personales.</p>' : ""}
+ ${ADULT.has(sel.id) ? '<p class="meta">' : ""}
  <p class="meta">📌 ${pending.lat.toFixed(5)}, ${pending.lng.toFixed(5)}</p>
  <div class="err" id="ferr"></div>
  <div class="row"><button class="btn sec" id="cx">Cancelar</button><button class="btn" id="sv">${editing ? "Guardar cambios" : "Guardar"}</button></div>`;
@@ -1178,17 +1176,15 @@
             loadPlaces();
             return;
           }
-          const { error } = await sb
-            .from("places")
-            .insert({
-              name: n,
-              category: sel.id,
-              description: needDesc(sel.id) ? o : null,
-              reference: rf || null,
-              price_note: pr || null,
-              lat: pending.lat,
-              lng: pending.lng,
-            });
+          const { error } = await sb.from("places").insert({
+            name: n,
+            category: sel.id,
+            description: needDesc(sel.id) ? o : null,
+            reference: rf || null,
+            price_note: pr || null,
+            lat: pending.lat,
+            lng: pending.lng,
+          });
           if (error) {
             $("sv").disabled = false;
             return ($("ferr").textContent =
