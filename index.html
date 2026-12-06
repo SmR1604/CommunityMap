@@ -56,6 +56,9 @@ a.btn{display:block;text-align:center;text-decoration:none;flex:1}
 #flt::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--bd);background:var(--sf);border-radius:20px;padding:6px 11px;font-size:13px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px #0003}
 .chip.on{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+#q{flex:none;width:140px;padding:6px 11px;border-radius:20px;font-size:13px;box-shadow:0 1px 4px #0003}
+#sr{position:absolute;left:8px;right:56px;top:50px;z-index:1000;background:var(--sf);border:1px solid var(--bd);border-radius:12px;max-height:220px;overflow:auto;box-shadow:0 6px 16px #0005}
+#sr button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--bd);background:none;cursor:pointer}
 .rc{border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}.rc ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--mu)}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 </head><body>
@@ -78,7 +81,8 @@ a.btn{display:block;text-align:center;text-decoration:none;flex:1}
 <section id="main" class="hide" style="display:flex;flex-direction:column;flex:1;min-height:0">
 <header><div><b>Mapa Comunitario</b><small id="who"></small></div><div style="display:flex;gap:8px"><button id="rep" class="hide">Reportes</button><button id="acc">Cuenta</button><button id="out">Salir</button></div></header>
 <div id="map">
-<div id="flt"></div>
+<div id="flt"><input id="q" placeholder="🔍 Buscar lugar" autocomplete="off" maxlength="40"><span id="chips" style="display:flex;gap:6px"></span></div>
+<div id="sr" class="hide"></div>
 <div class="zoom"><button id="zi">+</button><button id="zo">−</button><button id="loc" title="Mi ubicación">◎</button></div>
 <div class="hint">Mueve y haz zoom con los dedos</div>
 <button class="fab" id="add">＋ Agregar ubicación</button>
@@ -165,7 +169,7 @@ function initMap(){
  L.tileLayer("https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png",{maxZoom:20,attribution:'&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  cl=(typeof L.markerClusterGroup==="function"?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45}):L.layerGroup()).addTo(map);
  layer=L.layerGroup().addTo(map);
- document.querySelectorAll("#flt,.zoom,.fab").forEach(el=>L.DomEvent.disableClickPropagation(el));
+ document.querySelectorAll("#flt,#sr,.zoom,.fab").forEach(el=>L.DomEvent.disableClickPropagation(el));
  buildFlt();
  map.on("click",e=>{if(adding){pending={lat:e.latlng.lat,lng:e.latlng.lng};render();form()}});
  map.on("moveend",()=>{clearTimeout(lt);lt=setTimeout(loadPlaces,400)});
@@ -177,20 +181,33 @@ function render(){
  if(gps)L.circleMarker([gps.lat,gps.lng],{radius:8,color:"#fff",weight:3,fillColor:"#2f7cf6",fillOpacity:1}).addTo(layer);
  if(pending&&!editing)L.marker([pending.lat,pending.lng],{icon:icon("❔",true)}).addTo(layer);
 }
+const SEL="id,name,category,description,reference,price_note,lat,lng,user_id,profiles(username)";
+const mapRow=r=>({id:r.id,name:r.name,cat:r.category,desc:r.description||"",ref:r.reference||"",price:r.price_note||"",lat:r.lat,lng:r.lng,by:r.user_id,byName:(r.profiles&&r.profiles.username)||"usuario"});
 function buildFlt(){
- const f=$("flt");f.innerHTML="";
+ const f=$("chips");f.innerHTML="";
  const mk=(txt,on,fn)=>{const b=document.createElement("button");b.className="chip"+(on?" on":"");b.textContent=txt;b.onclick=fn;f.appendChild(b)};
  mk("Todos",!filt.size,()=>{filt.clear();buildFlt();render()});
  CATS.forEach(k=>mk(k[2]+" "+k[1],filt.has(k[0]),()=>{filt.has(k[0])?filt.delete(k[0]):filt.add(k[0]);buildFlt();render()}));
 }
 async function loadPlaces(){
  if(!map||!sb||!me)return;const b=map.getBounds();
- const {data,error}=await sb.from("places").select("id,name,category,description,reference,price_note,lat,lng,user_id,profiles(username)")
+ const {data,error}=await sb.from("places").select(SEL)
   .gte("lat",b.getSouth()).lte("lat",b.getNorth()).gte("lng",b.getWest()).lte("lng",b.getEast()).limit(500);
  if(error){toast("No se pudieron cargar las ubicaciones.");return}
- places=data.map(r=>({id:r.id,name:r.name,cat:r.category,desc:r.description||"",ref:r.reference||"",price:r.price_note||"",lat:r.lat,lng:r.lng,by:r.user_id,byName:(r.profiles&&r.profiles.username)||"usuario"}));
+ places=data.map(mapRow);
  render();
 }
+let qt;
+$("q").oninput=()=>{clearTimeout(qt);const v=$("q").value.trim(),box=$("sr");
+ if(v.length<2){box.classList.add("hide");return}
+ qt=setTimeout(async()=>{
+  const {data,error}=await sb.from("places").select(SEL).ilike("name","%"+v+"%").limit(8);
+  box.innerHTML="";box.classList.remove("hide");
+  if(error||!data.length){const d=document.createElement("div");d.className="meta";d.style.padding="10px 12px";d.textContent=error?"No se pudo buscar.":"Sin resultados.";box.appendChild(d);return}
+  data.map(mapRow).forEach(p=>{const b=document.createElement("button");b.textContent=cat(p.cat)[2]+" "+p.name;
+   b.onclick=()=>{box.classList.add("hide");$("q").blur();if(map)map.setView([p.lat,p.lng],18);info(p)};box.appendChild(b)});
+ },300)};
+$("q").onkeydown=e=>{if(e.key==="Escape"){$("q").value="";$("sr").classList.add("hide")}};
 $("zi").onclick=()=>map&&map.zoomIn();
 $("zo").onclick=()=>map&&map.zoomOut();
 $("loc").onclick=()=>locate();
@@ -292,7 +309,7 @@ $("rep").onclick=async()=>{
  const mk=(t,txt,fn)=>{const b=document.createElement("button");b.className="btn sec";b.textContent=txt;b.onclick=fn;return b};
  items.forEach(it=>{
   const c=cat(it.p.category),d=document.createElement("div");d.className="rc";
-  const h=document.createElement("b");h.textContent=c[2]+" "+it.p.name+" — "+it.rs.length+" reporte(s)";d.appendChild(h);
+  const h=document.createElement("b");h.textContent=c[2]+" "+it.p.name+" — "+it.rs.length+" reporte(s)"+(it.rs.length>=3?" · oculto al público":"");d.appendChild(h);
   const by=document.createElement("div");by.className="meta";by.textContent=c[1]+" · agregado por "+((it.p.profiles&&it.p.profiles.username)||"usuario");d.appendChild(by);
   const ul=document.createElement("ul");it.rs.forEach(r=>{const li=document.createElement("li");li.textContent=r.reason||"(sin motivo)";ul.appendChild(li)});d.appendChild(ul);
   const row=document.createElement("div");row.className="row";
