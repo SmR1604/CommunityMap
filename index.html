@@ -27,9 +27,9 @@ input,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-ra
 .btn{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--ac);color:var(--ac2);font-weight:600;cursor:pointer}
 .btn.sec{background:var(--sf);color:var(--tx);border:1px solid var(--bd);margin-top:8px}
 .err{color:var(--dg);font-size:13px;min-height:18px;margin-top:8px}
-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--sf);border-bottom:1px solid var(--bd)}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--sf);border-bottom:1px solid var(--bd)}
 header b{font-size:16px}header small{color:var(--mu);display:block}
-header button{border:1px solid var(--bd);background:none;border-radius:8px;padding:6px 10px;cursor:pointer}
+header button{border:1px solid var(--bd);background:none;border-radius:8px;padding:6px 9px;font-size:13px;cursor:pointer}
 #map{position:relative;flex:1;min-height:0;z-index:0}
 .pin{font-size:22px;background:var(--sf);border:2px solid var(--ac);border-radius:50% 50% 50% 4px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0004}
 .pin.adult{border-color:#a855f7}
@@ -61,6 +61,18 @@ a.btn{display:block;text-align:center;text-decoration:none;flex:1}
 #sr{position:absolute;left:8px;right:56px;top:50px;z-index:1000;background:var(--sf);border:1px solid var(--bd);border-radius:12px;max-height:220px;overflow:auto;box-shadow:0 6px 16px #0005}
 #sr button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--bd);background:none;cursor:pointer}
 .rc{border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}.rc ul{margin:6px 0;padding-left:18px;font-size:13px;color:var(--mu)}
+body{transition:background .3s,color .3s}
+html:root[data-mode="night"]{--bg:#0d0716;--sf:#170d24;--tx:#f5e9ff;--mu:#b197c9;--ac:#e879f9;--ac2:#1d0626;--bd:#3b2056;--grid:#1d1030;--dg:#ff7b92;color-scheme:dark}
+html:root[data-mode="night"] header{background:linear-gradient(90deg,#170d24,#2b1042);border-bottom:1px solid #7c3aed66}
+html:root[data-mode="night"] #ttl{color:#f0abfc;text-shadow:0 0 12px #c026d399}
+html:root[data-mode="night"] .fab,html:root[data-mode="night"] .btn:not(.sec),html:root[data-mode="night"] .chip.on{background:linear-gradient(135deg,#d946ef,#8b5cf6);color:#fff;border-color:transparent}
+html:root[data-mode="night"] .fab{box-shadow:0 0 22px #c026d388}
+html:root[data-mode="night"] .pin{border-color:#e879f9;box-shadow:0 0 12px #e879f9aa}
+html:root[data-mode="night"] .sheet{border-top:1px solid #7c3aed66}
+html:root[data-mode="night"] .marker-cluster-small,html:root[data-mode="night"] .marker-cluster-medium,html:root[data-mode="night"] .marker-cluster-large{background-color:rgba(217,70,239,.35)}
+html:root[data-mode="night"] .marker-cluster div{background-color:rgba(162,28,175,.9);color:#fff}
+html:root[data-mode="night"] .leaflet-control-attribution{background:rgba(23,13,36,.85);color:#b197c9}
+html:root[data-mode="night"] .leaflet-control-attribution a{color:#e879f9}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 </head><body>
 <div class="app">
@@ -80,12 +92,12 @@ a.btn{display:block;text-align:center;text-decoration:none;flex:1}
 <label>Repite la contraseña</label><input id="np2" type="password" autocomplete="new-password">
 <div class="err" id="rerr"></div><button class="btn" id="rcb">Guardar contraseña</button></section>
 <section id="main" class="hide" style="display:flex;flex-direction:column;flex:1;min-height:0">
-<header><div><b>Mapa Comunitario</b><small id="who"></small></div><div style="display:flex;gap:8px"><button id="rep" class="hide">Reportes</button><button id="acc">Cuenta</button><button id="out">Salir</button></div></header>
+<header><div><b id="ttl">Mapa Comunitario</b><small id="who"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="rep" class="hide">Reportes</button><button id="nt">🔞 +18</button><button id="acc">Cuenta</button><button id="out">Salir</button></div></header>
 <div id="map">
 <div id="flt"><input id="q" placeholder="🔍 Buscar lugar" autocomplete="off" maxlength="40"><span id="chips" style="display:flex;gap:6px"></span></div>
 <div id="sr" class="hide"></div>
 <div class="zoom"><button id="zi">+</button><button id="zo">−</button><button id="loc" title="Mi ubicación">◎</button></div>
-<div class="hint">Mueve y haz zoom con los dedos</div>
+<div class="hint" id="hint">Mueve y haz zoom con los dedos</div>
 <button class="fab" id="add">＋ Agregar ubicación</button>
 </div>
 <div id="sheet" class="sheet hide"></div>
@@ -96,11 +108,14 @@ a.btn{display:block;text-align:center;text-decoration:none;flex:1}
 const CATS=[["vulcanizacion","Vulcanización","🛞"],["electro","Taller electroautomotor","🔌"],["futbol","Cancha de fútbol","⚽"],["tenis","Cancha de tenis","🎾"],["padel","Cancha de pádel","🏸"],["gimnasio","Gimnasio","🏋️"],["botilleria","Botillería","🍷"],["kiosco","Kiosco-minimarket","🏪"],["otro","Otro","📍"]];
 const CATS_A=[["bar","Bar / pub","🍺"],["disco","Discoteca / club","💃"],["karaoke","Karaoke","🎤"],["cerveceria","Cervecería","🍻"],["noche_otro","Otro local nocturno","🌙"]];
 const ADULT=new Set(CATS_A.map(c=>c[0])),needDesc=id=>id==="otro"||id==="noche_otro";
+const defSel=()=>({id:night?"bar":"vulcanizacion"});
 const cat=id=>CATS.concat(CATS_A).find(c=>c[0]===id)||CATS[8];
 const $=id=>document.getElementById(id);
 const SB_URL="https://eawdegrtuwvholhfcqlj.supabase.co",SB_KEY="sb_publishable_3UjRX7-gTpKUlTEf2b0tVw_SM1nUr6Q";
+const STADIA_KEY="";
+const tileUrl=st=>"https://tiles.stadiamaps.com/tiles/"+st+"/{z}/{x}/{y}{r}.png"+(STADIA_KEY?"?api_key="+STADIA_KEY:"");
 let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
-let mode="L",me=null,gps=null,pending=null,adding=false,sel={id:"vulcanizacion"},places=[],map,layer,cl,editing=null,adultOK=false,showAdult=false,busy=false,tt,lt,center={lat:-33.4489,lng:-70.6693};
+let mode="L",me=null,gps=null,pending=null,adding=false,sel={id:"vulcanizacion"},places=[],map,layer,cl,editing=null,adultOK=false,ageOK=false,night=false,tiles,busy=false,tt,lt,center={lat:-33.4489,lng:-70.6693};
 const filt=new Set();
 const WEB_URL="https://smr1604.github.io/CommunityMap/";
 let recovering=location.hash.includes("type=recovery"),isAdmin=false;
@@ -156,7 +171,7 @@ $("rcb").onclick=async()=>{
  recovering=false;$("rec").classList.add("hide");enter(data.user);toast("Contraseña actualizada");
 };
 $("out").onclick=async()=>{try{await sb.auth.signOut()}catch(e){}
- isAdmin=false;adultOK=false;showAdult=false;filt.clear();buildFlt();$("rep").classList.add("hide");me=null;places=[];pending=null;if(layer)layer.clearLayers();if(cl)cl.clearLayers();$("auth").classList.remove("hide");$("main").classList.add("hide");$("sheet").classList.add("hide");$("add").classList.remove("hide")};
+ isAdmin=false;adultOK=false;ageOK=false;night=false;applyMode();filt.clear();buildFlt();$("rep").classList.add("hide");me=null;places=[];pending=null;if(layer)layer.clearLayers();if(cl)cl.clearLayers();$("auth").classList.remove("hide");$("main").classList.add("hide");$("sheet").classList.add("hide");$("add").classList.remove("hide")};
 function enter(u){
  const md=u.user_metadata||{};me={id:u.id,name:md.username||(u.email||"usuario").split("@")[0]};
  $("auth").classList.add("hide");$("main").classList.remove("hide");$("who").textContent="Sesión: "+me.name;checkAdmin();loadAdult();
@@ -169,7 +184,7 @@ function initMap(){
  if(typeof L==="undefined"){$("map").textContent="No se pudo cargar Leaflet. Revisa tu conexión.";return}
  if(map){map.invalidateSize();return}
  map=L.map("map",{zoomControl:false}).setView([center.lat,center.lng],15);
- L.tileLayer("https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png",{maxZoom:20,attribution:'&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ tiles=L.tileLayer(tileUrl(night?"alidade_smooth_dark":"alidade_smooth"),{maxZoom:20,attribution:'&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
  cl=(typeof L.markerClusterGroup==="function"?L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45}):L.layerGroup()).addTo(map);
  layer=L.layerGroup().addTo(map);
  document.querySelectorAll("#flt,#sr,.zoom,.fab").forEach(el=>L.DomEvent.disableClickPropagation(el));
@@ -180,7 +195,7 @@ function initMap(){
 const icon=(ic,tmp,ad)=>L.divIcon({className:"",html:`<div class="pin${tmp?" tmp":""}${ad?" adult":""}">${ic}</div>`,iconSize:[38,38],iconAnchor:[19,38]});
 function render(){
  if(!map)return;map.invalidateSize();layer.clearLayers();cl.clearLayers();
- places.filter(p=>(!ADULT.has(p.cat)||showAdult)&&(!filt.size||filt.has(p.cat))).forEach(p=>L.marker([p.lat,p.lng],{icon:icon(cat(p.cat)[2],false,ADULT.has(p.cat))}).on("click",()=>info(p)).addTo(cl));
+ places.filter(p=>ADULT.has(p.cat)===night&&(!filt.size||filt.has(p.cat))).forEach(p=>L.marker([p.lat,p.lng],{icon:icon(cat(p.cat)[2],false,ADULT.has(p.cat))}).on("click",()=>info(p)).addTo(cl));
  if(gps)L.circleMarker([gps.lat,gps.lng],{radius:8,color:"#fff",weight:3,fillColor:"#2f7cf6",fillOpacity:1}).addTo(layer);
  if(pending&&!editing)L.marker([pending.lat,pending.lng],{icon:icon("❔",true)}).addTo(layer);
 }
@@ -188,39 +203,51 @@ const SEL="id,name,category,description,reference,price_note,lat,lng,user_id,pro
 const mapRow=r=>({id:r.id,name:r.name,cat:r.category,desc:r.description||"",ref:r.reference||"",price:r.price_note||"",lat:r.lat,lng:r.lng,by:r.user_id,byName:(r.profiles&&r.profiles.username)||"usuario"});
 async function loadAdult(){
  try{const {data}=await sb.from("profiles").select("adult_confirmed").eq("id",me.id).maybeSingle();adultOK=!!(data&&data.adult_confirmed)}catch(e){}
- buildFlt();if(adultOK&&map)loadPlaces();
 }
 function askAdult(cb,back){
  adding=false;$("add").classList.add("hide");
- sh.innerHTML=`<h3>🔞 Sección +18</h3><p>Esta sección muestra locales de vida nocturna y es solo para <b>mayores de 18 años</b>.</p>
- <p class="meta">Al confirmar declaras ser mayor de edad. Solo guardamos esa confirmación (sí/no), no tu fecha de nacimiento.</p>
+ sh.innerHTML=`<h3>🔞 Sección +18</h3><p>Vas a entrar a una sección con locales de vida nocturna, solo para <b>mayores de 18 años</b>.</p>
+ <p class="meta">Al continuar declaras ser mayor de edad. Solo guardamos esa confirmación (sí/no), no tu fecha de nacimiento.</p>
  <div class="err" id="a18e"></div>
  <div class="row"><button class="btn sec" id="cx">No, volver</button><button class="btn" id="ok18">Soy mayor de 18</button></div>`;
  $("cx").onclick=back||close;
  $("ok18").onclick=async()=>{
   $("ok18").disabled=true;
-  const {data,error}=await sb.from("profiles").update({adult_confirmed:true}).eq("id",me.id).select("id");
-  if(error||!data||!data.length){$("ok18").disabled=false;return $("a18e").textContent="No se pudo guardar. ¿Ejecutaste el SQL de la sección +18 en Supabase?"}
-  adultOK=true;cb&&cb();
+  if(!adultOK){
+   const {data,error}=await sb.from("profiles").update({adult_confirmed:true}).eq("id",me.id).select("id");
+   if(error||!data||!data.length){$("ok18").disabled=false;return $("a18e").textContent="No se pudo guardar. ¿Ejecutaste el SQL de la sección +18 en Supabase?"}
+   adultOK=true;
+  }
+  ageOK=true;cb&&cb();
  };
  open();
 }
+function applyMode(){
+ if(night)document.documentElement.setAttribute("data-mode","night");else document.documentElement.removeAttribute("data-mode");
+ $("ttl").textContent=night?"🌙 Vida nocturna +18":"Mapa Comunitario";
+ $("nt").textContent=night?"← Salir de +18":"🔞 +18";
+ $("hint").textContent=night?"🔞 Solo mayores de 18 · locales legales":"Mueve y haz zoom con los dedos";
+ if(tiles)tiles.setUrl(tileUrl(night?"alidade_smooth_dark":"alidade_smooth"));
+}
+function setMode(on){
+ night=on;applyMode();filt.clear();close();buildFlt();places=[];render();loadPlaces();
+}
+$("nt").onclick=()=>{
+ if(night)return setMode(false);
+ if(!adultOK||!ageOK)return askAdult(()=>setMode(true));
+ setMode(true);
+};
 function buildFlt(){
  const f=$("chips");f.innerHTML="";
  const mk=(txt,on,fn)=>{const b=document.createElement("button");b.className="chip"+(on?" on":"");b.textContent=txt;b.onclick=fn;f.appendChild(b)};
  mk("Todos",!filt.size,()=>{filt.clear();buildFlt();render()});
- CATS.forEach(k=>mk(k[2]+" "+k[1],filt.has(k[0]),()=>{filt.has(k[0])?filt.delete(k[0]):filt.add(k[0]);buildFlt();render()}));
- mk("🔞 +18",showAdult,()=>{
-  if(!adultOK)return askAdult(()=>{showAdult=true;close();buildFlt();loadPlaces()});
-  showAdult=!showAdult;if(!showAdult)CATS_A.forEach(k=>filt.delete(k[0]));
-  buildFlt();render();
- });
- if(showAdult)CATS_A.forEach(k=>mk(k[2]+" "+k[1],filt.has(k[0]),()=>{filt.has(k[0])?filt.delete(k[0]):filt.add(k[0]);buildFlt();render()}));
+ (night?CATS_A:CATS).forEach(k=>mk(k[2]+" "+k[1],filt.has(k[0]),()=>{filt.has(k[0])?filt.delete(k[0]):filt.add(k[0]);buildFlt();render()}));
 }
 async function loadPlaces(){
  if(!map||!sb||!me)return;const b=map.getBounds();
- const {data,error}=await sb.from("places").select(SEL)
-  .gte("lat",b.getSouth()).lte("lat",b.getNorth()).gte("lng",b.getWest()).lte("lng",b.getEast()).limit(500);
+ let q=sb.from("places").select(SEL).gte("lat",b.getSouth()).lte("lat",b.getNorth()).gte("lng",b.getWest()).lte("lng",b.getEast());
+ const ad=[...ADULT];q=night?q.in("category",ad):q.not("category","in","("+ad.join(",")+")");
+ const {data,error}=await q.limit(500);
  if(error){toast("No se pudieron cargar las ubicaciones.");return}
  places=data.map(mapRow);
  render();
@@ -231,8 +258,9 @@ $("q").oninput=()=>{clearTimeout(qt);const v=$("q").value.trim(),box=$("sr");
  qt=setTimeout(async()=>{
   const {data,error}=await sb.from("places").select(SEL).ilike("name","%"+v+"%").limit(8);
   box.innerHTML="";box.classList.remove("hide");
-  if(error||!data.length){const d=document.createElement("div");d.className="meta";d.style.padding="10px 12px";d.textContent=error?"No se pudo buscar.":"Sin resultados.";box.appendChild(d);return}
-  data.map(mapRow).forEach(p=>{const b=document.createElement("button");b.textContent=cat(p.cat)[2]+" "+p.name;
+  const rows=error?[]:data.map(mapRow).filter(p=>ADULT.has(p.cat)===night);
+  if(error||!rows.length){const d=document.createElement("div");d.className="meta";d.style.padding="10px 12px";d.textContent=error?"No se pudo buscar.":"Sin resultados.";box.appendChild(d);return}
+  rows.forEach(p=>{const b=document.createElement("button");b.textContent=cat(p.cat)[2]+" "+p.name;
    b.onclick=()=>{box.classList.add("hide");$("q").blur();if(map)map.setView([p.lat,p.lng],18);info(p)};box.appendChild(b)});
  },300)};
 $("q").onkeydown=e=>{if(e.key==="Escape"){$("q").value="";$("sr").classList.add("hide")}};
@@ -249,7 +277,7 @@ function locate(cb){
 /* Hoja inferior */
 const sh=$("sheet");
 function open(){sh.classList.remove("hide");setTimeout(render,0)}
-function close(){sh.classList.add("hide");adding=false;pending=null;editing=null;sel={id:"vulcanizacion"};$("add").classList.remove("hide");setTimeout(render,0)}
+function close(){sh.classList.add("hide");adding=false;pending=null;editing=null;sel=defSel();$("add").classList.remove("hide");setTimeout(render,0)}
 $("add").onclick=()=>{adding=true;$("add").classList.add("hide");
  sh.innerHTML='<h3>Nueva ubicación</h3><p class="meta">Toca el mapa para marcar el punto, o usa tu ubicación actual.</p><div class="row"><button class="btn sec" id="useMe">◎ Usar mi ubicación</button><button class="btn sec" id="cx">Cancelar</button></div>';
  open();$("cx").onclick=close;
@@ -270,8 +298,7 @@ function form(){
  $("pn").value=sel.n||"";$("od").value=sel.o||"";$("rf").value=sel.r||"";$("pr").value=sel.p||"";
  const ul=$("ddl"),keep=()=>({n:$("pn").value,o:$("od").value,r:$("rf").value,p:$("pr").value});
  const addLi=(k,fn)=>{const li=document.createElement("li");li.innerHTML=`<span class="ic">${k[2]}</span>${k[1]}`;li.onclick=fn;ul.appendChild(li)};
- CATS.concat(adultOK?CATS_A:[]).forEach(k=>addLi(k,()=>{sel={id:k[0],...keep()};form()}));
- if(!adultOK)addLi(["","Vida nocturna (+18)…","🔞"],()=>{sel={id:sel.id,...keep()};askAdult(()=>form(),()=>form())});
+ (night?CATS_A:CATS).forEach(k=>addLi(k,()=>{sel={id:k[0],...keep()};form()}));
  $("ddb").onclick=()=>ul.classList.toggle("hide");
  $("cx").onclick=close;
  $("sv").onclick=async()=>{
@@ -286,7 +313,6 @@ function form(){
   }
   const {error}=await sb.from("places").insert({name:n,category:sel.id,description:needDesc(sel.id)?o:null,reference:rf||null,price_note:pr||null,lat:pending.lat,lng:pending.lng});
   if(error){$("sv").disabled=false;return $("ferr").textContent="No se pudo guardar: "+error.message}
-  if(ADULT.has(sel.id)){showAdult=true;buildFlt()}
   toast("Ubicación agregada");close();loadPlaces();
  };
  render();
@@ -345,7 +371,7 @@ $("rep").onclick=async()=>{
   const by=document.createElement("div");by.className="meta";by.textContent=c[1]+" · agregado por "+((it.p.profiles&&it.p.profiles.username)||"usuario");d.appendChild(by);
   const ul=document.createElement("ul");it.rs.forEach(r=>{const li=document.createElement("li");li.textContent=r.reason||"(sin motivo)";ul.appendChild(li)});d.appendChild(ul);
   const row=document.createElement("div");row.className="row";
-  row.appendChild(mk(0,"Ver en mapa",()=>{close();if(map)map.setView([it.p.lat,it.p.lng],18)}));
+  row.appendChild(mk(0,"Ver en mapa",()=>{const ad=ADULT.has(it.p.category);if(ad!==night)setMode(ad);close();if(map)map.setView([it.p.lat,it.p.lng],18)}));
   row.appendChild(mk(0,"Descartar",async()=>{const {error}=await sb.from("reports").delete().eq("place_id",it.p.id);if(error)return toast("No se pudo descartar.");d.remove();toast("Reportes descartados")}));
   const del=mk(0,"Eliminar lugar",async()=>{if(!confirm("¿Eliminar «"+it.p.name+"» para todos?"))return;const {error}=await sb.from("places").delete().eq("id",it.p.id);if(error)return toast("No se pudo eliminar.");d.remove();toast("Lugar eliminado");loadPlaces()});
   del.classList.add("del");row.appendChild(del);
