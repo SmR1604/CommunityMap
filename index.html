@@ -106,7 +106,7 @@ html:root[data-mode="night"] .leaflet-control-attribution a{color:#e879f9}
 <div id="toast" class="hide"></div>
 <script>
 const CATS=[["vulcanizacion","Vulcanización","🛞"],["electro","Taller electroautomotor","🔌"],["futbol","Cancha de fútbol","⚽"],["tenis","Cancha de tenis","🎾"],["padel","Cancha de pádel","🏸"],["gimnasio","Gimnasio","🏋️"],["botilleria","Botillería","🍷"],["kiosco","Kiosco-minimarket","🏪"],["otro","Otro","📍"]];
-const CATS_A=[["bar","Bar / pub","🍺"],["disco","Discoteca / club","💃"],["karaoke","Karaoke","🎤"],["cerveceria","Cervecería","🍻"],["noche_otro","Otro local nocturno","🌙"]];
+const CATS_A=[["bar","Bar / pub","🍺"],["disco","Discoteca / club","💃"],["karaoke","Karaoke","🎤"],["cerveceria","Cervecería","🍻"],["noche_otro","Otro local nocturno","😈"]];
 const ADULT=new Set(CATS_A.map(c=>c[0])),needDesc=id=>id==="otro"||id==="noche_otro";
 const defSel=()=>({id:night?"bar":"vulcanizacion"});
 const cat=id=>CATS.concat(CATS_A).find(c=>c[0]===id)||CATS[8];
@@ -224,7 +224,7 @@ function askAdult(cb,back){
 }
 function applyMode(){
  if(night)document.documentElement.setAttribute("data-mode","night");else document.documentElement.removeAttribute("data-mode");
- $("ttl").textContent=night?"🌙 Vida nocturna +18":"Mapa Comunitario";
+ $("ttl").textContent=night?"😈 Vida nocturna +18":"Mapa Comunitario";
  $("nt").textContent=night?"← Salir de +18":"🔞 +18";
  $("hint").textContent=night?"🔞 Solo mayores de 18 · locales legales":"Mueve y haz zoom con los dedos";
  if(tiles)tiles.setUrl(tileUrl(night?"alidade_smooth_dark":"alidade_smooth"));
